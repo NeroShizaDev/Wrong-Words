@@ -78,7 +78,10 @@ app.whenReady().then(async () => {
     const background = await run("getComputedStyle(document.querySelector('.title-screen')).backgroundImage");
     if (background === "none") throw new Error("Не задан фон титульного экрана");
     await shot("title");
-    await play("ПРОСНУТЬСЯ", "Осторожно встать");
+    await play("ПРОСНУТЬСЯ");
+    const recommended = () => run("document.querySelector('.choice-button--unknown:last-child .choice-recommendation')?.parentElement.querySelector('.choice-label').innerText");
+    assert.equal(await recommended(), "Резко вскочить с кровати");
+    await play("Осторожно встать");
     await shot("room");
 
     await play("Открыть шкаф");
@@ -107,12 +110,16 @@ app.whenReady().then(async () => {
     await play("Отойти от стола");
     await shot("hints");
     assert.equal(await run("document.querySelectorAll('.choice-key, .choice-button svg').length"), 0);
-    assert(await run("!!document.querySelector('.choice-button:last-child .choice-recommendation')"));
+    assert(await run("!!document.querySelector('.choice-button--unknown:last-child .choice-recommendation')"));
     assert(await run("Array.from(document.querySelectorAll('.choice-label')).every(el => !/^[0-9⚡✓✔✕×←]/.test(el.innerText))"));
     await play("Подойти к кактусу", "Потрогать кактус");
     await play("Открыть глаза", "Осторожно встать", "Подойти к двери", "Открыть курьеру");
     await play("Открыть глаза", "Осторожно встать", "Подойти к кактусу", "Протянуть ладонь");
-    await play("Заняться чайником", "пока кактус сторожит", "Подойти к двери", "Сделать вид", "довериться кактусу");
+    await play("Заняться чайником");
+    assert.match(await recommended(), /пока кактус сторожит/);
+    await play("пока кактус сторожит", "Подойти к двери", "Сделать вид");
+    assert.match(await recommended(), /довериться кактусу/);
+    await play("довериться кактусу");
     await shot("cactus");
     await play("Выйти во двор");
     await shot("ending");
