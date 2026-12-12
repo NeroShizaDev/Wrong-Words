@@ -47,7 +47,7 @@ adb install -r app-debug.apk
 `capacitor.config.ts`:
 
 - `appId`: `com.kotlew89.wrongworld`
-- `appName`: `Wrong World`
+- `appName`: `Неверные слова`
 - `webDir`: `dist`
 - `server.androidScheme`: `https`
 

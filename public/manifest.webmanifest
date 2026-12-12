@@ -1,6 +1,6 @@
 {
-  "name": "Wrong World",
-  "short_name": "Wrong World",
+  "name": "Неверные слова (Wrong Words)",
+  "short_name": "Неверные слова",
   "description": "Текстовое приключение: ваша комната, только неправильная.",
   "start_url": "/",
   "display": "fullscreen",

@@ -1,4 +1,4 @@
-// Сюжет Wrong World: смерти, сцены, выборы и концовки — только данные и чистые функции.
+// Сюжет «Неверных слов» (Wrong Words): смерти, сцены, выборы и концовки — только данные и чистые функции.
 // В файле нет импортов, чтобы его читали и игра, и скрипты (проверка сюжета, порты на другие платформы).
 //
 // Мир: магический бытовой реализм. Это наш обычный мир и ваша собственная комната — только за ночь
@@ -254,7 +254,7 @@ const CHAIR_TRICKS: ChoiceDef[] = [
 const LEAVE_DESK: ChoiceDef = { text: "Отойти от стола", to: "room" };
 
 const PC: ChoiceDef[] = [
-  { text: "Запустить «Wrong World Demo»", action: "launch" },
+  { text: "Запустить «Wrong Words Demo»", action: "launch" },
   { text: "Нажать кнопку с черепом", to: "skull" },
   { text: "Нажать Alt+F4", to: "alt_f4" },
   { text: "Встать из-за стола", to: "room" },
@@ -517,7 +517,7 @@ export const SCENES: Record<string, SceneDef> = {
   },
 
   pc: {
-    text: "Монитор гудит. На рабочем столе — ярлык «Wrong World Demo». Вы такую игру не устанавливали.",
+    text: "Монитор гудит. На рабочем столе — ярлык «Wrong Words Demo». Вы такую игру не устанавливали.",
     choices: PC,
     idle: false,
     music: "computer",
@@ -529,7 +529,7 @@ export const SCENES: Record<string, SceneDef> = {
       "Если зажать Ctrl, в глазнице черепа загорается огонёк.",
     choices: [
       { text: "Нажать Ctrl + череп", to: "task_manager" },
-      { text: "Запустить «Wrong World Demo»", action: "launch" },
+      { text: "Запустить «Wrong Words Demo»", action: "launch" },
       { text: "Встать из-за стола", to: "room" },
     ],
     idle: false,
@@ -570,7 +570,7 @@ export const SCENES: Record<string, SceneDef> = {
       { text: "Нажать Alt+F4 ещё раз. Назло", to: "death_altf4" },
       { text: "Выдернуть шнур из розетки", to: "death_cord" },
       { text: "Обновить драйверы", to: "death_drivers" },
-      { text: "Запустить «Wrong World Demo»", action: "launch" },
+      { text: "Запустить «Wrong Words Demo»", action: "launch" },
       { text: "Встать из-за стола", to: "room" },
     ],
     idle: false,

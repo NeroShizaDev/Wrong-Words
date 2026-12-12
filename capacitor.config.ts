@@ -2,7 +2,7 @@ import type { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
   appId: 'com.kotlew89.wrongworld',
-  appName: 'Wrong World',
+  appName: 'Неверные слова',
   webDir: 'dist',
   bundledWebRuntime: false,
   backgroundColor: '#07060d',

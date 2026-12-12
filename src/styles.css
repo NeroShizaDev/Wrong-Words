@@ -36,7 +36,7 @@ button:focus-visible {
 
 .title-screen,
 .ending-screen,
-.wrong-world-shell {
+.wrong-words-shell {
   min-height: 100vh;
 }
 
@@ -80,6 +80,20 @@ button:focus-visible {
   font-size: clamp(2rem, 7vw, 3.1rem);
   font-weight: 400;
   line-height: 0.95;
+}
+
+.title-card h1 {
+  font-size: clamp(1.75rem, 11vw, 2.85rem);
+  line-height: 1;
+  text-transform: uppercase;
+}
+
+.title-card h1 span {
+  display: block;
+  margin-top: 10px;
+  color: #d3b36c;
+  font-size: 1rem;
+  letter-spacing: 0.18em;
 }
 
 .title-card p,
@@ -143,7 +157,7 @@ button:focus-visible {
   background: rgba(255, 102, 51, 0.08);
 }
 
-.wrong-world-shell {
+.wrong-words-shell {
   padding: 16px;
   background:
     radial-gradient(circle at 80% 8%, rgba(196, 163, 90, 0.08), transparent 24rem),
@@ -398,14 +412,14 @@ button:focus-visible {
 
 /* На ПК игра тоже помещается в окно: слева картинка и лог, справа кнопки. */
 @media (min-width: 701px) {
-  .wrong-world-shell {
+  .wrong-words-shell {
     display: flex;
     flex-direction: column;
     height: 100vh;
     min-height: 0;
   }
 
-  .wrong-world-shell > .game-layer {
+  .wrong-words-shell > .game-layer {
     display: grid;
     flex: 1;
     grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
@@ -415,20 +429,20 @@ button:focus-visible {
     min-height: 0;
   }
 
-  .wrong-world-shell > .game-layer > .scene-illustration {
+  .wrong-words-shell > .game-layer > .scene-illustration {
     grid-column: 1;
     grid-row: 1;
     max-height: 34vh;
   }
 
-  .wrong-world-shell > .game-layer > .story-log {
+  .wrong-words-shell > .game-layer > .story-log {
     grid-column: 1;
     grid-row: 2;
     min-height: 0;
     max-height: none;
   }
 
-  .wrong-world-shell > .game-layer > .choice-list {
+  .wrong-words-shell > .game-layer > .choice-list {
     grid-column: 2;
     grid-row: 1 / span 2;
     min-height: 0;
@@ -436,8 +450,8 @@ button:focus-visible {
     overflow-y: auto;
   }
 
-  .wrong-world-shell > .collection-panel,
-  .wrong-world-shell > .nested-layer {
+  .wrong-words-shell > .collection-panel,
+  .wrong-words-shell > .nested-layer {
     flex: 1;
     max-height: none;
   }
@@ -455,7 +469,7 @@ button:focus-visible {
   }
 
   /* На телефоне игра занимает ровно экран: картинка, лог и кнопки видны без прокрутки страницы. */
-  .wrong-world-shell {
+  .wrong-words-shell {
     display: flex;
     flex-direction: column;
     height: 100dvh;
@@ -473,34 +487,34 @@ button:focus-visible {
     padding: 6px 12px;
   }
 
-  .wrong-world-shell > .game-layer {
+  .wrong-words-shell > .game-layer {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
   }
 
-  .wrong-world-shell > .game-layer > .scene-illustration {
+  .wrong-words-shell > .game-layer > .scene-illustration {
     flex-shrink: 0;
     max-height: 16dvh;
     margin-bottom: 10px;
   }
 
-  .wrong-world-shell > .game-layer > .story-log {
+  .wrong-words-shell > .game-layer > .story-log {
     flex: 1 1 0;
     min-height: 5rem;
     max-height: none;
   }
 
-  .wrong-world-shell > .game-layer > .choice-list {
+  .wrong-words-shell > .game-layer > .choice-list {
     flex-shrink: 0;
     max-height: 48dvh;
     margin-top: 10px;
     overflow-y: auto;
   }
 
-  .wrong-world-shell > .collection-panel,
-  .wrong-world-shell > .nested-layer {
+  .wrong-words-shell > .collection-panel,
+  .wrong-words-shell > .nested-layer {
     flex: 1;
     max-height: none;
   }

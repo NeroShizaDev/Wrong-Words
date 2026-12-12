@@ -9,7 +9,13 @@ const outDir = path.join(__dirname, "../docs/screens");
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 app.whenReady().then(async () => {
-  const win = new BrowserWindow({ width: 1280, height: 720, show: false, backgroundColor: "#0a0a12" });
+  const win = new BrowserWindow({
+    width: 1280,
+    height: 720,
+    show: false,
+    backgroundColor: "#0a0a12",
+    webPreferences: { partition: "screenshots" },
+  });
   const run = (code) => win.webContents.executeJavaScript(code);
 
   const click = async (text) => {
@@ -39,8 +45,6 @@ app.whenReady().then(async () => {
   try {
     fs.mkdirSync(outDir, { recursive: true });
     await win.loadFile(path.join(__dirname, "../dist/index.html"));
-    await run("localStorage.clear()");
-    await win.reload();
     await wait(800);
 
     await shot("title");
@@ -51,7 +55,7 @@ app.whenReady().then(async () => {
     await shot("death");
 
     await play("Открыть глаза", "Осторожно встать", "Подойти к компьютеру", "Сесть на стул");
-    await play("Запустить «Wrong World Demo»", "Запустить игру на компьютере в игре");
+    await play("Запустить «Wrong Words Demo»", "Запустить игру на компьютере в игре");
     await shot("game-in-game");
 
     await play("Запустить игру на компьютере в игре", "Запустить игру на компьютере в игре");
