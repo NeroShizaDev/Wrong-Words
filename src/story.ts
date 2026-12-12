@@ -160,6 +160,8 @@ export type ChoiceDef = {
   action?: ChoiceAction;
   ending?: EndingId;
   if?: Condition;
+  /** Продолжение текущей цепочки. Пока оно не изучено, не советуем обходной путь. */
+  preferIf?: Condition;
 };
 
 export type SceneVariant = {
@@ -216,22 +218,25 @@ const BED: ChoiceDef[] = [
 
 const RIDE_MIMIC: ChoiceDef = { text: "Выехать в дверь верхом на мимике", to: "escape", if: { run: ["tamed"] } };
 
+const CACTUS_THIRSTY: Condition = { run: ["has_cactus"], noRun: ["cactus_watered"] };
+const CACTUS_WATERED: Condition = { run: ["cactus_watered"] };
+
 const ROOM: ChoiceDef[] = [
   { text: "Прочитать стикер на мониторе", to: "sticker", if: { noRun: ["sticker_read"] } },
   { text: "Подойти к компьютеру", to: "computer" },
   { text: "Открыть шкаф", to: "wardrobe" },
   { text: "Подойти к окну", to: "window" },
   { text: "Подойти к кактусу", to: "cactus", if: { noRun: ["has_cactus"] } },
-  { text: "Заняться чайником", to: "kettle" },
-  { text: "Подойти к двери", to: "door" },
+  { text: "Заняться чайником", to: "kettle", preferIf: CACTUS_THIRSTY },
+  { text: "Подойти к двери", to: "door", preferIf: CACTUS_WATERED },
   RIDE_MIMIC,
 ];
 
 const ROOM_NOTES: { if: Condition; text: string }[] = [
   { if: { run: ["has_robe"] }, text: "От халата по-прежнему пахнет грозой." },
   { if: { run: ["has_blanket"] }, text: "Под мышкой ворчит скатанное одеяло." },
-  { if: { run: ["has_cactus"], noRun: ["cactus_watered"] }, text: "Кактус сидит у вас на плече и мурчит." },
-  { if: { run: ["cactus_watered"] }, text: "Кактус у вас на плече тянет корни к щели под дверью." },
+  { if: CACTUS_THIRSTY, text: "Кактус у вас на плече не сводит глаза с чайника." },
+  { if: CACTUS_WATERED, text: "Политый кактус заметно подрос и тянет корни к щели под дверью." },
   { if: { run: ["has_tea"] }, text: "Вы несёте кружку с зельем. Вторая ручка тянет в сторону окна." },
   { if: { run: ["chair_stool"] }, text: "За столом теперь обычная табуретка." },
   { if: { run: ["tamed"] }, text: "Стул-мимик ходит за вами по пятам, как собака." },
@@ -300,10 +305,14 @@ const TEA: ChoiceDef[] = [
   { text: "Оставить чай и отойти от чайника", to: "room" },
 ];
 
-const LEAVE_DOOR: ChoiceDef = { text: "Отойти от двери", to: "room" };
+const LEAVE_DOOR: ChoiceDef = { text: "Отойти от двери", to: "room", preferIf: CACTUS_THIRSTY };
+const DOOR_NOTES = [
+  { if: CACTUS_THIRSTY, text: "Кактус дёргает вас за воротник и показывает на чайник. С весны ни капли." },
+  { if: CACTUS_WATERED, text: "Из рукава высовывается корешок и нащупывает щель под дверью." },
+];
 const DOOR_CLEAR: ChoiceDef[] = [
   { text: "Открыть дверь", to: "death_void", if: { noRun: ["cactus_watered"] } },
-  { text: "Открыть дверь и довериться кактусу", to: "escape_cactus", if: { run: ["cactus_watered"] } },
+  { text: "Открыть дверь и довериться кактусу", to: "escape_cactus", if: CACTUS_WATERED, preferIf: CACTUS_WATERED },
   RIDE_MIMIC,
   LEAVE_DOOR,
 ];
@@ -763,7 +772,7 @@ export const SCENES: Record<string, SceneDef> = {
     text: "Ваш кактус в глиняном горшке. С весны вы его ни разу не полили. Он поднял обе лапки и смотрит на вас круглым жёлтым глазом.",
     choices: [
       { text: "Потрогать кактус", to: "death_cactus" },
-      { text: "Протянуть ладонь и извиниться", to: "cactus_friend", if: { mem: [20] } },
+      { text: "Протянуть ладонь и извиниться", to: "cactus_friend", if: { mem: [20] }, preferIf: { mem: [20] } },
       { text: "Положить кактус в карман", to: "death_pocket" },
       { text: "Отойти от кактуса", to: "room" },
     ],
@@ -774,8 +783,9 @@ export const SCENES: Record<string, SceneDef> = {
   },
   cactus_friend: {
     text:
-      "Вы протягиваете ладонь и просите прощения за то, что забыли его полить. Кактус долго думает, потом осторожно касается вас одной колючкой — и МУРЧИТ. " +
-      "Колючки стали мягкими. Вы сажаете его на плечо вместе с горшком.",
+      "Вы протягиваете ладонь. «Прости, что с весны тебя не поливал». Кактус осторожно касается вас одной колючкой — и МУРЧИТ. " +
+      "Когда ему не страшно, колючки мягкие.\n" +
+      "Кактус забирается к вам на плечо и тянет лапку к чайнику.",
     set: ["has_cactus"],
     choices: ROOM,
   },
@@ -800,15 +810,15 @@ export const SCENES: Record<string, SceneDef> = {
       { text: "Включить чайник и отойти на три шага", to: "tea", if: { mem: [13], noRun: ["has_tea", "tea_ready"] } },
       { text: "Поставить кружку на тумбочку", to: "tea", if: { run: ["has_tea"] } },
       { text: "Вернуться к кружке чая", to: "tea", if: { run: ["tea_ready"] } },
-      { text: "Налить воды, пока кактус сторожит саламандру", to: "water_cactus", if: { run: ["has_cactus"], noRun: ["cactus_watered"] } },
+      { text: "Налить воды, пока кактус сторожит саламандру", to: "water_cactus", if: CACTUS_THIRSTY, preferIf: CACTUS_THIRSTY },
       { text: "Отойти от чайника", to: "room" },
     ],
   },
   water_cactus: {
     text:
-      "Кактус шипит. Саламандра прижимается ко дну и гасит огонь. " +
-      "Вы роняете каплю воды на запястье. Прохладная. Впервые с весны вы поливаете кактус.\n" +
-      "Из дырочки в дне горшка лезут корни и щекочут вам шею. Кажется, ему тесно в этой комнате.",
+      "Кактус на плече шипит на саламандру. Та гасит огонь и прижимается ко дну. " +
+      "Вода прохладная. Впервые с весны вы поливаете кактус.\n" +
+      "Кактус пьёт, зеленеет на глазах и пускает корни прямо вам в рукав. Кажется, ему тесно в этой комнате.",
     set: ["cactus_watered"],
     notes: ROOM_NOTES,
     choices: ROOM,
@@ -875,6 +885,7 @@ export const SCENES: Record<string, SceneDef> = {
       {
         if: { run: ["courier_gone"] },
         text: "Курьер ушёл. Под дверью ровная полоска голубого света. Оттуда тянет холодом.",
+        notes: DOOR_NOTES,
         choices: DOOR_CLEAR,
       },
       {
@@ -884,7 +895,7 @@ export const SCENES: Record<string, SceneDef> = {
           "Вы ничего не заказывали. По крайней мере, этот вы.",
         choices: [
           { text: "Открыть курьеру", to: "death_courier" },
-          { text: "Сделать вид, что никого нет дома", to: "courier_gone", if: { mem: [22] } },
+          { text: "Сделать вид, что никого нет дома", to: "courier_gone", if: { mem: [22] }, preferIf: CACTUS_WATERED },
           RIDE_MIMIC,
           LEAVE_DOOR,
         ],
@@ -902,6 +913,7 @@ export const SCENES: Record<string, SceneDef> = {
       "Вы затаиваете дыхание. За дверью раздаётся тяжёлый вздох. «Опять никого. Оформляю возврат». " +
       "Шаги и тиканье удаляются вместе. Тени исчезают.",
     set: ["courier_gone"],
+    notes: DOOR_NOTES,
     choices: DOOR_CLEAR,
   },
   death_void: {
@@ -947,7 +959,7 @@ export const SCENES: Record<string, SceneDef> = {
   escape_cactus: {
     text:
       "Вы открываете дверь. За ней синяя пустота — коридор так и не завезли. " +
-      "Кактус спрыгивает с плеча и выстреливает корнями из горшка. Корни сплетаются в пол, стены, вешалку " +
+      "Кактус спрыгивает с плеча и выстреливает корнями в пустоту. Корни сплетаются в пол, стены, вешалку " +
       "и даже в велосипед, который вы так и не продали. Коридор не завезли — кактус вырастил свой.\n" +
       "Вы идёте по зелёному коридору, кактус снова едет у вас на плече. Впереди подъезд, двор и закат.",
     choices: [{ text: "Выйти во двор вместе с кактусом", action: "win", ending: "cactus" }],
