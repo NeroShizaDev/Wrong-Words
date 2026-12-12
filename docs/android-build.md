@@ -12,7 +12,7 @@ git merge main
 git push
 ```
 
-После пуша GitHub Actions сам соберёт новый APK.
+После пуша GitHub Actions сам соберёт новый APK. Значение `versionName` берётся из `package.json`. Для выпуска 0.3.0 в сценарии сборки установлен `versionCode 3`, перед следующим выпуском этот номер нужно увеличить.
 
 ## Сборка APK в GitHub Actions
 
