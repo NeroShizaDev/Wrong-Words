@@ -65,6 +65,67 @@ for (const state of [[], ["has_robe"], ["book_read"], ["has_robe", "book_read"]]
 mem.add(choice("wardrobe", "room").learnedKey);
 assert.equal(choice("window", "room").outcome, "unknown");
 
+// Раньше изученный отход от двери зацикливал совет при первом выходе с кактусом.
+mem.clear();
+run.clear();
+for (const death of [13, 17, 20, 22]) mem.add(death);
+function learnStep(id, to) {
+  const step = choice(id, to);
+  assert(step.learnedKey);
+  mem.add(step.learnedKey);
+}
+function checkStep(id, to) {
+  const step = choice(id, to);
+  if (step.outcome === "unknown") {
+    assert(!list(id).some(c => c.recommended), `${id}: совет уводит от ${to}`);
+    learnStep(id, to);
+  }
+  assert.equal(choice(id, to).recommended, true, `${id} → ${to}`);
+}
+learnStep("door", "room");
+run.add("has_cactus");
+run.add("cactus_watered");
+run.add("courier_gone");
+for (const id of ["courier_gone", "door"]) {
+  assert.equal(choice(id, "escape_cactus").outcome, "unknown");
+  assert.equal(choice(id, "room").outcome, "safe");
+  assert(!list(id).some(c => c.recommended), `${id}: нельзя советовать отход от двери`);
+  assert(!list(id).some(c => c.to === "death_void"));
+}
+run.clear();
+learnStep("cactus", "room");
+checkStep("cactus", "cactus_friend");
+run.add("tamed");
+learnStep("room", "escape");
+assert(choice("room", "escape").recommended);
+run.add("has_cactus");
+checkStep("cactus_friend", "kettle");
+assert(choice("door", "room").recommended);
+learnStep("kettle", "room");
+for (const tea of [null, "has_tea", "tea_ready"]) {
+  if (tea) run.add(tea);
+  learnStep("kettle", "tea");
+  checkStep("kettle", "water_cactus");
+  mem.delete(choice("kettle", "water_cactus").learnedKey);
+  if (tea) run.delete(tea);
+}
+run.add("cactus_watered");
+checkStep("water_cactus", "door");
+mem.delete(22);
+assert(!list("door").some(c => c.recommended), "Курьер ещё не изучен, возврат приведёт по кругу");
+mem.add(22);
+checkStep("door", "courier_gone");
+run.add("courier_gone");
+checkStep("courier_gone", "escape_cactus");
+checkStep("door", "escape_cactus");
+assert.equal(choice("door", "escape").outcome, "safe");
+assert.equal(choice("escape_cactus", "win").ending, "cactus");
+run.clear();
+run.add("courier_gone");
+assert.equal(choice("door", "death_void").outcome, "danger");
+assert(!list("door").some(c => c.to === "escape_cactus"));
+console.log("Проверены советы на пути к кактусу, в том числе с чаем и с мимиком.");
+
 assert.deepEqual(Object.keys(SCENE_ART).sort(), Object.keys(SCENES).sort());
 const art = new Set();
 const sources = (id, flags = []) => {
