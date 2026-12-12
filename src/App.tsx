@@ -448,7 +448,7 @@ function GameLayer({
             Что сделать?
           </div>
           {choices.map((choice, index) => {
-            const label = (choice.insight ? "⚡ " : "") + choice.text;
+            const label = choice.text;
             const hint = choice.recommended ? "Рекомендуется"
               : choice.outcome === "danger" ? "Смертельный исход"
               : choice.outcome === "safe" ? "Безопасно" : "";
@@ -466,18 +466,9 @@ function GameLayer({
                 aria-label={hint ? label + ". " + hint : label}
                 onClick={() => choose(choice)}
               >
-                <span className="choice-label">
-                  {back && <span aria-hidden="true">← </span>}
-                  {prefix}{label}
-                </span>
+                <span className="choice-label">{label}</span>
                 {choice.recommended && (
                   <span className="choice-recommendation" aria-hidden="true">Рекомендуется</span>
-                )}
-                {choice.outcome !== "safe" && (
-                  <svg className="choice-state" aria-hidden="true" viewBox="0 0 20 20" fill="none"
-                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                    <path d={choice.outcome === "danger" ? "m5 5 10 10M5 15 15 5" : "m8 5 5 5-5 5"} />
-                  </svg>
                 )}
                 {glitchedHint !== null && (
                   <span className="choice-button__glitch" aria-hidden="true">
