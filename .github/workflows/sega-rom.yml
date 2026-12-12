@@ -31,6 +31,6 @@ jobs:
       - name: Upload ROM
         uses: actions/upload-artifact@v4
         with:
-          name: wrong-world-megadrive-rom
+          name: wrong-words-megadrive-rom
           path: sega/out/rom.bin
           if-no-files-found: error

@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import menuArt from "../Arts/wrong-world-menu-v2.png";
+import menuArt from "../Arts/wrong-words-menu-v2.png";
 import computerTheme from "../Music/NeroShizaDev - Ceiling Watcher.mp3";
 import mainTheme from "../Music/NeroShizaDev - Layer Drop.mp3";
 import deathTheme from "../Music/NeroShizaDev - Pew Error Snap.mp3";
 import collectionTheme from "../Music/NeroShizaDev - Pinned Under Glass.mp3";
 import victoryTheme from "../Music/NeroShizaDev - Стул на закате.mp3";
-import menuTheme from "../Music/NeroShizaDev - Wrong World Boot Theme.mp3";
+import menuTheme from "../Music/NeroShizaDev - Wrong Words Boot Theme.mp3";
 import {
   DEATHS,
   DIED_FLAG,
@@ -300,7 +300,7 @@ function GameLayer({
   const enter = (sceneId: string, replace = false) => {
     const definition = SCENES[sceneId];
     if (!definition) {
-      console.warn(`Wrong World: unknown scene "${sceneId}"`);
+      console.warn(`Wrong Words: unknown scene "${sceneId}"`);
       return;
     }
 
@@ -361,7 +361,7 @@ function GameLayer({
         }
         const loadingMessage =
           depth === 0 ? "Красиво, с анимацией." : depth === 1 ? "Полоска дёргается." : "▓▓▓░░░ 43%... ████ ГОТОВО.";
-        append(`Загрузка Wrong World Demo v0.${depth + 1}...\n${loadingMessage}`);
+        append(`Загрузка Wrong Words Demo v0.${depth + 1}...\n${loadingMessage}`);
         setNestedGame(true);
         return;
       }
@@ -432,7 +432,7 @@ function GameLayer({
       aria-label={style.name}
     >
       {depth === 0 && (
-        <figure className="scene-illustration" aria-label="Комната Wrong World">
+        <figure className="scene-illustration" aria-label="Комната из игры «Неверные слова»">
           <img src={menuArt} alt="" />
         </figure>
       )}
@@ -676,9 +676,11 @@ export default function App() {
     return (
       <main className="title-screen" style={{ backgroundImage: `url(${menuArt})` }}>
         <div className="title-scrim" />
-        <section className="title-card" aria-label="Wrong World start">
+        <section className="title-card" aria-labelledby="game-title">
           <p className="eyebrow">07:00 · 220 В манны</p>
-          <h1>WRONG WORLD</h1>
+          <h1 id="game-title">
+            Неверные слова <span lang="en">Wrong Words</span>
+          </h1>
           <p>
             Ваш мир. Ваша комната.
             <br />
@@ -700,7 +702,7 @@ export default function App() {
   }
 
   return (
-    <main className="wrong-world-shell">
+    <main className="wrong-words-shell">
       <header className="game-topbar">
         <div className="death-counter">
           💀 {deaths.size} / {TOTAL_DEATHS} · 🌅 {endings.size} / {TOTAL_ENDINGS}

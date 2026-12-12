@@ -1,4 +1,4 @@
-# Wrong World для Sega Mega Drive / Genesis
+# Неверные слова (Wrong Words) для Sega Mega Drive / Genesis
 
 Порт той же игры, что в `main`: тот же сюжет, 26 смертей, обе концовки, память о смертях (⚡), игра в игре с порчей графики на глубоких слоях и коллекция. Сюжет не переписывается руками — он генерируется из `src/story.ts`.
 
@@ -21,7 +21,7 @@
 
 ### GitHub Actions
 
-Workflow `.github/workflows/sega-rom.yml` запускается при каждом пуше в ветку `sega` и вручную (**Actions → Build Sega Mega Drive ROM → Run workflow**). Он проверяет, что данные совпадают с `src/story.ts`, собирает ROM в SGDK 2.11 и выкладывает артефакт **wrong-world-megadrive-rom** с файлом `rom.bin`.
+Workflow `.github/workflows/sega-rom.yml` запускается при каждом пуше в ветку `sega` и вручную (**Actions → Build Sega Mega Drive ROM → Run workflow**). Он проверяет, что данные совпадают с `src/story.ts`, собирает ROM в SGDK 2.11 и выкладывает артефакт **wrong-words-megadrive-rom** с файлом `rom.bin`.
 
 ### Локально через Docker
 

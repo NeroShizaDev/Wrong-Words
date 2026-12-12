@@ -1,5 +1,5 @@
 {
-  "name": "wrong-world",
+  "name": "wrong-words",
   "private": true,
   "version": "0.2.0",
   "description": "Techno-magic death-collection game: your own room, but wrong.",
@@ -32,7 +32,7 @@
   },
   "build": {
     "appId": "dev.neroshiza.wrongworld",
-    "productName": "Wrong World",
+    "productName": "Wrong Words",
     "copyright": "© 2026 NeroShizaDev",
     "directories": {
       "output": "release"
@@ -56,8 +56,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "Wrong World",
-      "uninstallDisplayName": "Wrong World",
+      "shortcutName": "Неверные слова (Wrong Words)",
+      "uninstallDisplayName": "Неверные слова (Wrong Words)",
       "installerIcon": "electron/icon.ico",
       "uninstallerIcon": "electron/icon.ico",
       "installerHeaderIcon": "electron/icon.ico",
@@ -68,10 +68,10 @@
       "language": "1049",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Wrong World Setup ${version}.${ext}"
+      "artifactName": "Wrong Words Setup ${version}.${ext}"
     },
     "portable": {
-      "artifactName": "Wrong World ${version} Portable.${ext}"
+      "artifactName": "Wrong Words ${version} Portable.${ext}"
     }
   }
 }

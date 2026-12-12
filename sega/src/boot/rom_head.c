@@ -11,8 +11,8 @@ const ROMHeader rom_header = {
     "SEGA MEGA DRIVE ",
 #endif
     "(C)NSDV 2026.OCT",
-    "WRONG WORLD                                     ",
-    "WRONG WORLD                                     ",
+    "WRONG WORDS                                     ",
+    "WRONG WORDS                                     ",
     "GM 00000000-00",
     0x000,
     "JD              ",

@@ -1,5 +1,5 @@
 /*
- * Wrong World для Sega Mega Drive / Genesis (SGDK 2.11).
+ * Wrong Words для Sega Mega Drive / Genesis (SGDK 2.11).
  * Экран 40×28 клеток, свой шрифт 8×8 с кириллицей, сюжет из src/story.ts (см. sega/tools/export-story.mjs).
  * Управление: крестовина — выбор, A или C — подтвердить / листать дальше, B — назад, START — коллекция.
  */
@@ -213,6 +213,7 @@ static void show_title(void)
     clear_screen(0);
     draw_string_center(WW_UI_EYEBROW, 6, PAL_ACCENT);
     draw_string_center(WW_UI_TITLE, 8, PAL_INSIGHT);
+    draw_string_center(WW_UI_TITLE_EN, 9, PAL_ACCENT);
     draw_string_center(WW_UI_SUBTITLE_1, 12, PAL_TEXT);
     draw_string_center(WW_UI_SUBTITLE_2, 13, PAL_TEXT);
     draw_string_center(WW_UI_SUBTITLE_3, 14, PAL_TEXT);

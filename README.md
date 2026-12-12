@@ -1,4 +1,4 @@
-# Wrong World
+# Неверные слова (Wrong Words)
 
 Текстовое приключение в жанре магического бытового реализма. Это наш обычный мир и ваша собственная комната — только за ночь в неё пришла магия, и всё стало неправильным: в розетке 220 вольт манны, в чайнике живёт саламандра, компьютерный стул оказался мимиком.
 
@@ -14,14 +14,14 @@
 
 ## Скачать
 
-Готовые сборки лежат в [последнем релизе](https://github.com/NeroShizaDev/Wrong-World/releases/latest):
+Скачать игру можно на [странице последнего релиза](https://github.com/NeroShizaDev/Wrong-World/releases/latest). В выпусках до переименования файлы начинаются с `Wrong-World`.
 
 | Файл | Платформа | Как запустить |
 |---|---|---|
-| `Wrong-World-Setup-*.exe` | Windows | установщик: выбор папки, ярлыки, удаление через «Приложения» |
-| `Wrong-World-*-Portable.exe` | Windows | запуск без установки |
-| `Wrong-World-*.apk` | Android | открыть на телефоне и разрешить установку из этого источника |
-| `Wrong-World-*-MegaDrive.bin` | Sega Mega Drive / Genesis | эмулятор (BlastEm, Genesis Plus GX, Kega Fusion) или флеш-картридж |
+| `Wrong-Words-Setup-*.exe` | Windows | установщик: выбор папки, ярлыки, удаление через «Приложения» |
+| `Wrong-Words-*-Portable.exe` | Windows | запуск без установки |
+| `Wrong-Words-*.apk` | Android | открыть на телефоне и разрешить установку из этого источника |
+| `Wrong-Words-*-MegaDrive.bin` | Sega Mega Drive / Genesis | эмулятор (BlastEm, Genesis Plus GX, Kega Fusion) или флеш-картридж |
 
 ## Как играть
 
@@ -34,7 +34,7 @@
 
 | Трек | Где играет |
 |---|---|
-| `Wrong World Boot Theme` | загрузка и главное меню |
+| `Wrong Words Boot Theme` | загрузка и главное меню |
 | `Layer Drop` | комната |
 | `Ceiling Watcher` | когда герой сидит за компьютером (и в игре внутри игры) |
 | `Pew Error Snap` | смерть, один раз |
@@ -47,7 +47,7 @@
 
 | Ветка | Платформа | Что получается |
 |---|---|---|
-| `main` | Windows (PC) | установщик `Wrong World Setup *.exe` и portable-версия |
+| `main` | Windows (PC) | установщик `Wrong Words Setup *.exe` и portable-версия |
 | `android` | Android | debug APK через GitHub Actions (Capacitor), см. `docs/android-build.md` в ветке |
 | `sega` | Sega Mega Drive / Genesis | ROM через SGDK, см. `sega/README.md` в ветке |
 
@@ -96,8 +96,8 @@ npm run build:exe        # установщик + portable
 
 Готовые файлы появляются в `release/`:
 
-- `Wrong World Setup <версия>.exe` — установщик: выбор папки, ярлыки на рабочем столе и в «Пуске», удаление через «Приложения». Сохранения при удалении не стираются.
-- `Wrong World <версия> Portable.exe` — запуск без установки.
+- `Wrong Words Setup <версия>.exe` — установщик: выбор папки, ярлыки на рабочем столе и в «Пуске», удаление через «Приложения». Сохранения при удалении не стираются.
+- `Wrong Words <версия> Portable.exe` — запуск без установки.
 
 В игре F11 включает полноэкранный режим. Сохранения (коллекция смертей и память) хранятся в профиле пользователя.
 

@@ -34,7 +34,8 @@ const TEXT_WIDTH = 38;
 
 // Строки интерфейса Mega Drive. Описания слоёв повторяют GRAPHICS_LEVELS из src/App.tsx.
 const UI = {
-  TITLE: "WRONG WORLD",
+  TITLE: "НЕВЕРНЫЕ СЛОВА",
+  TITLE_EN: "WRONG WORDS",
   EYEBROW: "07:00 · 220 В манны",
   SUBTITLE_1: "Ваш мир. Ваша комната.",
   SUBTITLE_2: "Только за ночь в неё пришла магия —",
