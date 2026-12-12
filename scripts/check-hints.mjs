@@ -1,0 +1,107 @@
+// Регрессии памяти, переходов и смены предметов. Запуск через npm run check:story.
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { SCENES, MAX_LAYER_DEPTH, resolveScene } from "../src/story.ts";
+import { visibleChoices } from "../src/choiceHints.ts";
+import { SCENE_ART, sceneLayers } from "../src/locations.ts";
+
+const mem = new Set();
+const run = new Set();
+function list(id, depth = 0) {
+  const ctx = { mem, run, depth };
+  const choices = visibleChoices(resolveScene(SCENES[id], ctx), ctx);
+  const rec = choices.filter(c => c.recommended);
+  if (rec.length) {
+    assert.equal(rec.length, 1);
+    assert.equal(rec[0], choices.at(-1));
+    assert.equal(rec[0].outcome, "safe");
+  }
+  return choices;
+}
+
+function choice(id, to, depth) {
+  const next = list(id, depth).find(c => (c.to ?? c.action) === to);
+  assert(next, `Нет перехода из ${id} в ${to}`);
+  return next;
+}
+
+assert(list("start").every(c => c.outcome === "unknown"));
+mem.add(0);
+assert.equal(choice("bed", "death_blanket").outcome, "danger");
+assert.equal(choice("bed", "blanket_roll").outcome, "unknown");
+mem.add(choice("bed", "stand_up").learnedKey);
+assert.equal(list("bed").at(-1).to, "stand_up");
+assert.equal(list("bed").at(-1).recommended, true);
+mem.add(7);
+assert.equal(choice("computer", "sit").outcome, "danger");
+mem.add("know_mimic");
+assert.equal(choice("computer", "sit").outcome, "unknown");
+mem.add(choice("computer", "sit").learnedKey);
+assert.equal(choice("computer", "sit").outcome, "safe");
+run.add("chair_stool");
+assert.equal(choice("computer", "sit").outcome, "unknown");
+run.clear();
+mem.add(choice("room", "stand_still").learnedKey);
+assert.equal(choice("room", "stand_still").outcome, "safe");
+assert(!choice("room", "stand_still").recommended);
+run.add("idle_warned");
+assert.equal(choice("room", "stand_still").outcome, "unknown");
+mem.add(25);
+assert.equal(choice("room", "stand_still").outcome, "danger");
+mem.add(8);
+assert.equal(choice("nested_start", "launch", MAX_LAYER_DEPTH).outcome, "danger");
+assert.equal(choice("nested_start", "launch", MAX_LAYER_DEPTH - 1).outcome, "unknown");
+mem.add(choice("nested_start", "exit", 1).learnedKey);
+assert.equal(list("nested_start", 1).at(-1).recommended, true);
+assert.equal(choice("nested_start", "exit", 2).outcome, "unknown");
+mem.add(2);
+for (const state of [[], ["has_robe"], ["book_read"], ["has_robe", "book_read"]]) {
+  run.clear();
+  state.forEach(s => run.add(s));
+  for (const id of ["wardrobe", "robe", "book"]) {
+    assert.equal(choice(id, "room").text, "Отойти от шкафа");
+  }
+}
+mem.add(choice("wardrobe", "room").learnedKey);
+assert.equal(choice("window", "room").outcome, "unknown");
+
+assert.deepEqual(Object.keys(SCENE_ART).sort(), Object.keys(SCENES).sort());
+const art = new Set();
+const sources = (id, flags = []) => {
+  const layers = sceneLayers(id, new Set(flags));
+  layers.forEach(layer => art.add(layer.name));
+  return layers.map(layer => layer.name);
+};
+for (const id of Object.keys(SCENES)) sources(id);
+assert.deepEqual(sources("room"), ["room"]);
+assert.deepEqual(sources("computer"), ["computer"]);
+assert.deepEqual(sources("wardrobe", ["has_robe"]), ["wardrobeWorn", "wardrobe"]);
+assert.deepEqual(sources("door", ["courier_gone"]), ["clearDoor"]);
+assert.deepEqual(sources("kettle", ["tea_ready"]), ["tea"]);
+assert.deepEqual(sources("tea_taken", ["has_tea"]), ["room", "roomTaken"]);
+assert.deepEqual(sources("chair_stool", ["chair_stool"]), ["stool", "computer"]);
+const objects = ["has_robe", "has_cactus", "has_blanket", "chair_stool"];
+for (let mask = 0; mask < 16; ++mask) {
+  for (const tea of [[], ["has_tea"], ["tea_ready"]]) {
+    const flags = new Set([...objects.filter((_, n) => mask & (1 << n)), ...tea]);
+    const room = sceneLayers("room", flags);
+    const desk = sceneLayers("computer", flags);
+    const sourceAt = (layers, x, y) => layers.findLast(({ box }) =>
+      !box || (x >= box[0] && y >= box[1] && x <= box[2] && y <= box[3])).name;
+    assert.equal(sourceAt(room, 6, 62), tea.length ? "roomTaken" : "room");
+    assert.equal(sourceAt(room, 54, 49), flags.has("has_cactus") ? "roomTaken" : "room");
+    assert.equal(sourceAt(room, 31, 80), flags.has("chair_stool") ? "roomTaken" : "room");
+    assert.equal(sourceAt(room, 95, 96), flags.has("has_blanket") ? "roomTaken" : "room");
+    assert.equal(sourceAt(desk, 12, 60), tea.length ? "stool" : "computer");
+    assert.equal(sourceAt(desk, 82, 60), flags.has("chair_stool") ? "stool" : "computer");
+  }
+}
+assert.deepEqual(sceneLayers("room", new Set(["tamed"])), sceneLayers("room", new Set(["has_blanket"])));
+assert.deepEqual(Object.keys(SCENES).filter(id => SCENES[id].set?.includes("chair_stool")), ["chair_stool"]);
+assert.deepEqual(SCENES.chair_stool.unset, ["has_tea"]);
+for (const name of art) {
+  const bytes = readFileSync(new URL(`../Arts/locations/${name}.png`, import.meta.url));
+  assert.equal(bytes.subarray(0, 8).toString("hex"), "89504e470d0a1a0a", name);
+  assert.equal(bytes.readUInt32BE(16), bytes.readUInt32BE(20) * 2, name);
+}
+console.log(`Проверены подсказки, возврат от шкафа, ${art.size} панорам и 48 сочетаний предметов.`);
