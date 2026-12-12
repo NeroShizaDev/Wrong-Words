@@ -46,6 +46,8 @@ static WWGame game;
 static u8 state;
 static u8 collectionReturn;
 static volatile u16 pressed;
+static volatile u16 held[2];
+static u8 repeatDelay;
 
 static u8 titleCursor;
 
@@ -92,9 +94,48 @@ static void sync_music(void)
     current = next;
 }
 
+#define VERTICAL (BUTTON_UP | BUTTON_DOWN)
+
 static void on_joy(u16 joy, u16 changed, u16 joyState)
 {
-    if (joy == JOY_1) pressed |= changed & joyState;
+    if (joy != JOY_1 && joy != JOY_2) return;
+    held[joy] = joyState;
+    pressed |= changed & joyState;
+}
+
+/* Крестовина и стик управляют одним курсором. Подтверждение, возврат и
+ * START срабатывают только при нажатии, даже если кнопку долго держат. */
+static u16 read_controls(void)
+{
+    const u16 direction = (held[JOY_1] | held[JOY_2]) & VERTICAL;
+    const u16 keys = pressed;
+    pressed = 0;
+
+    if (keys & (BUTTON_OK | BUTTON_B | BUTTON_START))
+    {
+        repeatDelay = 0;
+        return keys & (BUTTON_OK | BUTTON_B | BUTTON_START);
+    }
+
+    if (direction == VERTICAL || (keys & VERTICAL) == VERTICAL)
+    {
+        repeatDelay = 0;
+        return 0;
+    }
+    if (keys & VERTICAL)
+    {
+        repeatDelay = SYS_isPAL() ? 20 : 24;
+        return keys & VERTICAL;
+    }
+    if (!direction || (state != STATE_COLLECTION &&
+        !(state == STATE_GAME && page + 1 == pageCount && game.choiceCount > 1)))
+    {
+        repeatDelay = 0;
+        return 0;
+    }
+    if (!repeatDelay || --repeatDelay) return 0;
+    repeatDelay = SYS_isPAL() ? 5 : 6;
+    return direction;
 }
 
 /* ── Рисование ───────────────────────────────────────────────────────────── */
@@ -591,8 +632,7 @@ int main(bool hardReset)
 
     while (TRUE)
     {
-        const u16 keys = pressed;
-        pressed = 0;
+        const u16 keys = read_controls();
 
         if (keys)
         {

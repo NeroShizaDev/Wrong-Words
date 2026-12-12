@@ -57,6 +57,7 @@ typedef enum
 } TransferMethod;
 
 #define JOY_1 0x0000
+#define JOY_2 0x0001
 #define BUTTON_UP 0x0001
 #define BUTTON_DOWN 0x0002
 #define BUTTON_LEFT 0x0004
@@ -76,6 +77,7 @@ void VDP_setTileMapXY(VDPPlane plane, u16 tile, u16 x, u16 y);
 void PAL_setColor(u16 index, u16 value);
 void JOY_setEventHandler(JoyEventCallback* CB);
 bool SYS_doVBlankProcess(void);
+u16 SYS_isPAL(void);
 void SRAM_enable(void);
 void SRAM_enableRO(void);
 void SRAM_disable(void);

@@ -1,0 +1,24 @@
+# «Неверные слова» для jgenesis 0.15.1. Клавиатура остаётся в mapping_1.
+config_version = "0.15.1"
+
+[input]
+axis_deadzone = 12000
+
+[input.genesis]
+p1_type = "SixButton"
+p2_type = "ThreeButton"
+
+# Первый геймпад SDL. Крестовина, крестик, круг, квадрат и Options.
+[input.genesis.mapping_2.p1]
+up    = [{ type = "Gamepad", gamepad_idx = 0, action = "Hat 0 Up" }]
+down  = [{ type = "Gamepad", gamepad_idx = 0, action = "Hat 0 Down" }]
+a     = [{ type = "Gamepad", gamepad_idx = 0, action = "Button 0" }]
+b     = [{ type = "Gamepad", gamepad_idx = 0, action = "Button 1" }]
+c     = [{ type = "Gamepad", gamepad_idx = 0, action = "Button 2" }]
+start = [{ type = "Gamepad", gamepad_idx = 0, action = "Button 6" }]
+
+# Левый стик и дополнительная кнопка коллекции на том же геймпаде.
+[input.genesis.mapping_2.p2]
+up    = [{ type = "Gamepad", gamepad_idx = 0, action = "Axis 1 -" }]
+down  = [{ type = "Gamepad", gamepad_idx = 0, action = "Axis 1 +" }]
+start = [{ type = "Gamepad", gamepad_idx = 0, action = "Button 3" }]

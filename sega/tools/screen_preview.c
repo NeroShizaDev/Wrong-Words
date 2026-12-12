@@ -186,6 +186,56 @@ static u8 find_choice(const char* label)
     exit(1);
 }
 
+static u16 palMode;
+u16 SYS_isPAL(void) { return palMode; }
+
+static void check_controls(void)
+{
+    const u16 actions[] = {BUTTON_A, BUTTON_B, BUTTON_C, BUTTON_START};
+    u16 pad, i, frame, delay;
+
+    state = STATE_COLLECTION;
+    for (pad = JOY_1; pad <= JOY_2; pad++)
+    {
+        for (i = 0; i < sizeof actions / sizeof actions[0]; i++)
+        {
+            on_joy(pad, actions[i], actions[i]);
+            if (read_controls() != actions[i]) abort();
+            for (frame = 0; frame < 60; frame++) if (read_controls()) abort();
+            on_joy(pad, actions[i], 0);
+        }
+
+        for (palMode = 0; palMode <= 1; palMode++)
+        {
+            delay = palMode ? 20 : 24;
+            on_joy(pad, BUTTON_DOWN, BUTTON_DOWN);
+            if (read_controls() != BUTTON_DOWN) abort();
+            for (frame = 1; frame < delay; frame++) if (read_controls()) abort();
+            if (read_controls() != BUTTON_DOWN) abort();
+            for (frame = 1; frame < delay / 4; frame++) if (read_controls()) abort();
+            if (read_controls() != BUTTON_DOWN) abort();
+            on_joy(pad, BUTTON_DOWN, 0);
+            for (frame = 0; frame < 30; frame++) if (read_controls()) abort();
+        }
+    }
+
+    palMode = 0;
+    on_joy(JOY_1, BUTTON_UP, BUTTON_UP);
+    on_joy(JOY_2, BUTTON_DOWN, BUTTON_DOWN);
+    if (read_controls()) abort();
+    on_joy(JOY_1, BUTTON_UP, 0);
+    on_joy(JOY_2, BUTTON_DOWN, 0);
+    on_joy(JOY_2, BUTTON_UP, BUTTON_UP);
+    if (read_controls() != BUTTON_UP) abort();
+    on_joy(JOY_1, BUTTON_A, BUTTON_A);
+    if (read_controls() != BUTTON_A) abort();
+    on_joy(JOY_1, BUTTON_A, 0);
+    for (frame = 0; frame < 60; frame++) if (read_controls()) abort();
+    on_joy(JOY_2, BUTTON_UP, 0);
+    state = STATE_TITLE;
+    printf("Проверены оба порта, удержание и отпускание кнопок в PAL и NTSC.\n");
+}
+
 static void check_storage(void)
 {
     /* Загружаем запись старой версии с открытой смертью №0 и одной концовкой. */
@@ -286,12 +336,15 @@ bool SYS_doVBlankProcess(void)
         button = BUTTON_A;
         step++;
     }
-    joyHandler(JOY_1, button, button);
+    const u16 pad = (step & 1) ? JOY_2 : JOY_1;
+    joyHandler(pad, button, button);
+    joyHandler(pad, button, 0);
     return TRUE;
 }
 
 int main(void)
 {
+    check_controls();
     check_storage();
     return ww_sega_main(TRUE);
 }
