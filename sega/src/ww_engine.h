@@ -3,6 +3,7 @@
 #define WW_ENGINE_H
 
 #include "story_data.h"
+#include "ww_audio.h"
 
 #define WW_KIND_GOTO 0
 #define WW_KIND_LAUNCH 1
@@ -12,10 +13,6 @@
 
 #define WW_SCREEN_SCENE 0
 #define WW_SCREEN_DEATH 1
-
-#define WW_MUSIC_MAIN 0
-#define WW_MUSIC_COMPUTER 1
-#define WW_MUSIC_DEATH 2
 
 #define WW_UNKNOWN 0
 #define WW_SAFE 1

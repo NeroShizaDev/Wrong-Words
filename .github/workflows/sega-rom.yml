@@ -27,11 +27,17 @@ jobs:
       - name: Сверить панорамы с игровыми сценами
         run: node sega/tools/export-art.mjs --check
 
+      - name: Сверить музыку с исходными записями
+        run: node sega/tools/export-music.mjs --check
+
       - name: Build ROM with SGDK 2.11
         run: |
           # Контейнер работает от непривилегированного пользователя и пишет в sega/out и sega/src/boot.
           chmod -R a+rwX sega
           docker run --rm -v "$PWD/sega:/m68k" registry.gitlab.com/doragasu/docker-sgdk:v2.11
+
+      - name: Проверить музыку и расположение памяти сохранений в образе
+        run: node sega/tools/export-music.mjs --check sega/out/rom.bin
 
       - name: Upload ROM
         uses: actions/upload-artifact@v4

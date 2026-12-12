@@ -1,1 +1,5 @@
 out/
+res/ww_samples.h
+res/ww_samples.rs
+res/ww_samples.d
+src/boot/sega.s

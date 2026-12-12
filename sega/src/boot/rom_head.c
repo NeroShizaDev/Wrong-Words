@@ -21,7 +21,7 @@ const ROMHeader rom_header = {
 #if (ENABLE_BANK_SWITCH != 0)
     0x003FFFFF,
 #else
-    0x000FFFFF,
+    0x001FFFFF,
 #endif
     0xE0FF0000,
     0xE0FFFFFF,

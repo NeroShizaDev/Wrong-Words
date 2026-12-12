@@ -51,6 +51,30 @@ void SRAM_disable(void) {}
 u8 SRAM_readByte(u32 offset) { if (offset >= sizeof sram) abort(); return sram[offset]; }
 void SRAM_writeByte(u32 offset, u8 val) { if (offset >= sizeof sram) abort(); sram[offset] = val; }
 
+static u8 playing = WW_MUSIC_SILENT;
+static u16 played[WW_MUSIC_SILENT + 1];
+
+void ww_play_music(u8 track)
+{
+    /* Одна и та же тема должна идти без перезапуска при движении курсора. */
+    if (track > WW_MUSIC_SILENT || track == playing) abort();
+    playing = track;
+    played[track]++;
+}
+
+static void check_music(void)
+{
+    if (state == STATE_TITLE && playing != WW_MUSIC_TITLE) abort();
+    if (state == STATE_COLLECTION && playing != WW_MUSIC_COLLECTION) abort();
+    if (state == STATE_ENDING && playing != WW_MUSIC_ENDING) abort();
+    if (state != STATE_GAME) return;
+    if (game.screen == WW_SCREEN_DEATH)
+    {
+        if (playing != WW_MUSIC_DEATH && playing != WW_MUSIC_SILENT) abort();
+    }
+    else if (playing != game.music || (game.depth && playing != WW_MUSIC_COMPUTER)) abort();
+}
+
 static void vdp_rgb(u16 color, u8* rgb)
 {
     rgb[0] = (u8) (((color >> 1) & 7) * 36);
@@ -216,6 +240,7 @@ bool SYS_doVBlankProcess(void)
     u16 button = 0;
 
     check_choice_text();
+    check_music();
 
     if (!action)
     {
@@ -224,7 +249,9 @@ bool SYS_doVBlankProcess(void)
         load_progress();
         if (game.memory || game.endings || game.lastDeath != WW_NO_DEATH) abort();
         for (i = 0; i < WW_LEARN_BYTES; i++) if (game.learned[i]) abort();
-        printf("Сценарий снимков и проверка SRAM завершены.\n");
+        for (i = 0; i <= WW_MUSIC_SILENT; i++) if (!played[i]) abort();
+        if (played[WW_MUSIC_ENDING] != 2 || played[WW_MUSIC_SILENT] != 1) abort();
+        printf("Проверены снимки, SRAM, пять музыкальных тем и сигнал смерти.\n");
         exit(0);
     }
     if (action[0] == '!' || (action[0] == '?' && page == pageCount - 1))
@@ -232,6 +259,9 @@ bool SYS_doVBlankProcess(void)
         if (action[0] == '?' && state != STATE_GAME) abort();
         if (!strcmp(action, "!16-ending") && (state != STATE_ENDING || game.wonEnding != 1)) abort();
         if (!strcmp(action, "!16-survivor") && (state != STATE_ENDING || game.wonEnding != 0 || ww_ending_count(&game) != 2)) abort();
+        if ((!strcmp(action, "!06-mimic-death") || !strcmp(action, "!11-nested-death")) && playing != WW_MUSIC_DEATH) abort();
+        if (!strcmp(action, "?07-pc") && playing != WW_MUSIC_COMPUTER) abort();
+        if (!strcmp(action, "?03-room") && playing != WW_MUSIC_MAIN) abort();
         snapshot(action + 1);
         step++;
         return TRUE;

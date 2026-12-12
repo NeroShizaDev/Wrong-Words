@@ -70,6 +70,28 @@ static const u16 layerBackground[4] = {
     RGB24_TO_VDPCOLOR(0x000000), RGB24_TO_VDPCOLOR(0x0a0000),
 };
 
+/* Пока читаем одну сцену или ходим по комнате, дорожка не начинается заново. */
+static void sync_music(void)
+{
+    static u8 current = WW_MUSIC_SILENT;
+    u8 next;
+
+    switch (state)
+    {
+        case STATE_TITLE: next = WW_MUSIC_TITLE; break;
+        case STATE_COLLECTION: next = WW_MUSIC_COLLECTION; break;
+        case STATE_ENDING: next = WW_MUSIC_ENDING; break;
+        default: next = game.music; break;
+    }
+
+    /* Закрытие коллекции на экране смерти не означает новую смерть. */
+    if (next == WW_MUSIC_DEATH && (current == WW_MUSIC_COLLECTION || current == WW_MUSIC_SILENT))
+        next = WW_MUSIC_SILENT;
+    if (current == next) return;
+    ww_play_music(next);
+    current = next;
+}
+
 static void on_joy(u16 joy, u16 changed, u16 joyState)
 {
     if (joy == JOY_1) pressed |= changed & joyState;
@@ -565,6 +587,7 @@ int main(bool hardReset)
     load_progress();
     JOY_setEventHandler(on_joy);
     show_title();
+    sync_music();
 
     while (TRUE)
     {
@@ -588,6 +611,7 @@ int main(bool hardReset)
                     handle_ending(keys);
                     break;
             }
+            sync_music();
         }
 
         SYS_doVBlankProcess();
