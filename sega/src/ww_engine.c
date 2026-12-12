@@ -99,8 +99,8 @@ static void corrupt(WWGame* game, u16 from)
 
 #define NO_LEARNING 0xFFFF
 
-static const WWChoiceDef wakeChoice = {WW_UI_WAKE, 0, WW_SCENE_RESPAWN, WW_KIND_WAKE, 0, 0, NO_LEARNING, 0};
-static const WWChoiceDef idleChoice = {WW_STR_IDLE, 0, WW_SCENE_IDLE, WW_KIND_GOTO, 0, 0, WW_LEARN_IDLE, 0};
+static const WWChoiceDef wakeChoice = {WW_UI_WAKE, 0, WW_SCENE_RESPAWN, WW_KIND_WAKE, 0, 0, NO_LEARNING, 0, 0};
+static const WWChoiceDef idleChoice = {WW_STR_IDLE, 0, WW_SCENE_IDLE, WW_KIND_GOTO, 0, 0, WW_LEARN_IDLE, 0, 0};
 
 static bool learned(const WWGame* game, u16 id)
 {
@@ -170,8 +170,7 @@ static u8 add_choice(WWGame* game, const WWChoiceDef* def)
     if (!learned(game, choice->learnedId)) return 0;
     choice->outcome = WW_SAFE;
     /* Динамическая часть priority() из src/choiceHints.ts. */
-    if (def->target == WW_SCENE_DOOR && (run & (WW_RUN_CACTUS_WATERED | WW_RUN_TAMED))) return 85;
-    if (def->target == WW_SCENE_KETTLE && (run & WW_RUN_HAS_CACTUS) && !(run & WW_RUN_CACTUS_WATERED)) return 80;
+    if (def->target == WW_SCENE_DOOR && (run & WW_RUN_TAMED)) return 85;
     if (def->target == WW_SCENE_COMPUTER && (run & WW_RUN_HAS_BLANKET) && ww_has_death(game, 23)) return 80;
     if (def->target == WW_SCENE_CACTUS && ww_has_death(game, 20)) return 75;
     return def->priority;
@@ -257,6 +256,7 @@ static void enter(WWGame* game, u16 scene, u16 learnedId)
     const WWVariantDef* variant = resolve_scene(game, scene, game->depth, game->run[game->depth]);
     u8 bestIndex = 0;
     u8 bestPriority = 0;
+    bool following = FALSE;
     u16 textStart;
     u8 i;
 
@@ -305,10 +305,20 @@ static void enter(WWGame* game, u16 scene, u16 learnedId)
     for (i = 0; i < variant->choiceCount; i++)
     {
         const WWChoiceDef* def = &ww_choices[variant->firstChoice + i];
+        const u16 run = game->run[game->depth];
+        const bool step = !following && def->preferCond && condition_ok(game, def->preferCond, game->depth, run);
         u8 priority;
-        if (!condition_ok(game, def->cond, game->depth, game->run[game->depth])) continue;
+
+        /* Как в visibleChoices: если продолжение ещё закрыто или не изучено,
+         * не заменяем его советом отойти или выбрать другую концовку. */
+        if (step)
+        {
+            following = TRUE;
+            bestPriority = 0;
+        }
+        if (!condition_ok(game, def->cond, game->depth, run)) continue;
         priority = add_choice(game, def);
-        if (priority > bestPriority)
+        if ((!following || step) && priority > bestPriority)
         {
             bestPriority = priority;
             bestIndex = game->choiceCount - 1;

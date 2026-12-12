@@ -111,7 +111,10 @@ for (const scene of Object.values(SCENES)) {
   for (const variant of sceneVariants(scene)) {
     scanCondition(variant.if);
     for (const note of variant.notes ?? []) scanCondition(note.if);
-    for (const choice of variant.choices ?? []) scanCondition(choice.if);
+    for (const choice of variant.choices ?? []) {
+      scanCondition(choice.if);
+      scanCondition(choice.preferIf);
+    }
     for (const key of variant.remember ?? []) if (typeof key === "string") memoryFlags.add(key);
     for (const flag of [...(variant.set ?? []), ...(variant.unset ?? [])]) runFlags.add(flag);
   }
@@ -205,6 +208,7 @@ for (const id of sceneIds) {
         isInsight(choice) ? 1 : 0,
         learnedBase(choice),
         priority(choice),
+        cond(choice.preferIf),
       ]);
     }
     const flags = (variant.idle !== false ? 1 : 0) | (variant.showGraphics ? 2 : 0) | (variant.music === "computer" ? 4 : 0);

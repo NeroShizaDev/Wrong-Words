@@ -248,6 +248,61 @@ static void recommendations(void)
     expect_choice(&game, "Выехать в дверь", WW_SAFE, TRUE);
 }
 
+/* Возврат изучен до первого побега. У двери нельзя советовать бесконечный отход. */
+static void cactus_path(void)
+{
+    static WWGame game;
+    const char* const first[] = {
+        "Осторожно встать", "Подойти к двери", "Отойти от двери",
+        "Подойти к кактусу", "Отойти от кактуса", "Подойти к кактусу", NULL
+    };
+    const char* const water[] = {
+        "Протянуть ладонь", "Заняться чайником", "Отойти от чайника", "Заняться чайником", NULL
+    };
+    const char* const door[] = {"пока кактус сторожит", "Подойти к двери", NULL};
+    const char* const again[] = {"Отойти от двери", "Подойти к двери", NULL};
+    const char* const finish[] = {"довериться кактусу", "Выйти во двор", NULL};
+
+    ww_load_progress(&game, WW_MEM_DIED | (1UL << 20) | (1UL << 22), 0, 22);
+    ww_start(&game);
+    play(&game, first);
+    expect_choice(&game, "Отойти от кактуса", WW_SAFE, FALSE);
+    play(&game, water);
+    expect_choice(&game, "Отойти от чайника", WW_SAFE, FALSE);
+    play(&game, door);
+    expect_choice(&game, "Сделать вид", WW_UNKNOWN, FALSE);
+    expect_choice(&game, "Отойти от двери", WW_SAFE, FALSE);
+    pick(&game, "Сделать вид");
+    expect_choice(&game, "довериться кактусу", WW_UNKNOWN, FALSE);
+    expect_choice(&game, "Отойти от двери", WW_SAFE, FALSE);
+    play(&game, again);
+    expect_choice(&game, "Отойти от двери", WW_SAFE, FALSE);
+    play(&game, finish);
+    CHECK(game.wonEnding == 1, "после отхода от двери остаётся выход с кактусом");
+
+    /* Оба финала знакомы, мимик приручён раньше кактуса. */
+    ww_load_progress(&game, 0x3FFFFFFFUL, 3, 0);
+    memset(game.learned, 0xff, sizeof game.learned);
+    ww_start(&game);
+    pick(&game, "Выбраться из-под");
+    pick(&game, "Подойти к компьютеру");
+    pick(&game, "нырнуть за шкаф");
+    pick(&game, "Сначала осмотреться");
+    pick(&game, "Подойти к кактусу");
+    pick(&game, "Протянуть ладонь");
+    expect_choice(&game, "Заняться чайником", WW_SAFE, TRUE);
+    pick(&game, "Заняться чайником");
+    pick(&game, "пока кактус сторожит");
+    expect_choice(&game, "Подойти к двери", WW_SAFE, TRUE);
+    pick(&game, "Подойти к двери");
+    expect_choice(&game, "Сделать вид", WW_SAFE, TRUE);
+    pick(&game, "Сделать вид");
+    expect_choice(&game, "Выехать в дверь", WW_SAFE, FALSE);
+    expect_choice(&game, "довериться кактусу", WW_SAFE, TRUE);
+    play(&game, finish);
+    CHECK(game.wonEnding == 1, "мимик не перехватывает финал с кактусом");
+}
+
 static void scripted(void)
 {
     static WWGame game;
@@ -456,6 +511,7 @@ int main(void)
 {
     learning();
     recommendations();
+    cactus_path();
     scripted();
     choice_widths();
     random_walk();
