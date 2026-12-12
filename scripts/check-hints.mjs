@@ -11,10 +11,11 @@ function list(id, depth = 0) {
   const ctx = { mem, run, depth };
   const choices = visibleChoices(resolveScene(SCENES[id], ctx), ctx);
   const rec = choices.filter(c => c.recommended);
+  const hasNew = choices.length > 1 && choices.some(c => c.outcome === "unknown");
+  assert.equal(rec.length, Number(hasNew), `${id}: рекомендация нужна только при наличии нового варианта`);
   if (rec.length) {
-    assert.equal(rec.length, 1);
     assert.equal(rec[0], choices.at(-1));
-    assert.equal(rec[0].outcome, "safe");
+    assert.equal(rec[0].outcome, "unknown");
   }
   return choices;
 }
@@ -25,13 +26,25 @@ function choice(id, to, depth) {
   return next;
 }
 
-assert(list("start").every(c => c.outcome === "unknown"));
+const first = list("start");
+assert(first.every(c => c.outcome === "unknown"));
+assert.equal(first.at(-1).to, "death_blanket");
+assert.deepEqual(list("start"), first, "Одинаковый прогресс даёт один и тот же совет");
+assert.deepEqual(first.slice(0, -1).map(c => c.to), ["death_levitation", "stand_up", "death_slippers", "lie_1"]);
 mem.add(0);
 assert.equal(choice("bed", "death_blanket").outcome, "danger");
 assert.equal(choice("bed", "blanket_roll").outcome, "unknown");
 mem.add(choice("bed", "stand_up").learnedKey);
-assert.equal(list("bed").at(-1).to, "stand_up");
-assert.equal(list("bed").at(-1).recommended, true);
+assert.equal(list("bed").at(-1).to, "death_levitation");
+assert.equal(choice("bed", "stand_up").outcome, "safe");
+assert(!choice("bed", "stand_up").recommended);
+// Последняя неизвестная смерть в меню тоже заслуживает исследования.
+for (const c of list("bed")) if (c.learnedKey) mem.add(c.learnedKey);
+mem.add(10);
+assert(choice("bed", "death_levitation").recommended);
+mem.add(1);
+assert(!list("bed").some(c => c.recommended));
+assert.deepEqual(list("bed").map(c => c.to), SCENES.bed.choices.map(c => c.to));
 mem.add(7);
 assert.equal(choice("computer", "sit").outcome, "danger");
 mem.add("know_mimic");
@@ -52,7 +65,8 @@ mem.add(8);
 assert.equal(choice("nested_start", "launch", MAX_LAYER_DEPTH).outcome, "danger");
 assert.equal(choice("nested_start", "launch", MAX_LAYER_DEPTH - 1).outcome, "unknown");
 mem.add(choice("nested_start", "exit", 1).learnedKey);
-assert.equal(list("nested_start", 1).at(-1).recommended, true);
+assert(choice("nested_start", "launch", 1).recommended);
+assert(!choice("nested_start", "exit", 1).recommended);
 assert.equal(choice("nested_start", "exit", 2).outcome, "unknown");
 mem.add(2);
 for (const state of [[], ["has_robe"], ["book_read"], ["has_robe", "book_read"]]) {
@@ -64,6 +78,14 @@ for (const state of [[], ["has_robe"], ["book_read"], ["has_robe", "book_read"]]
 }
 mem.add(choice("wardrobe", "room").learnedKey);
 assert.equal(choice("window", "room").outcome, "unknown");
+// Если знакомы все обычные действия, остаётся новое последствие бездействия.
+mem.add(6);
+assert(!list("wardrobe").some(c => c.recommended));
+run.add("idle_warned");
+mem.delete(25);
+assert(choice("wardrobe", "stand_still").recommended);
+mem.add(25);
+assert(!list("wardrobe").some(c => c.recommended));
 
 // Раньше изученный отход от двери зацикливал совет при первом выходе с кактусом.
 mem.clear();
@@ -77,10 +99,10 @@ function learnStep(id, to) {
 function checkStep(id, to) {
   const step = choice(id, to);
   if (step.outcome === "unknown") {
-    assert(!list(id).some(c => c.recommended), `${id}: совет уводит от ${to}`);
+    assert(step.recommended, `${id}: совет уводит от ${to}`);
     learnStep(id, to);
   }
-  assert.equal(choice(id, to).recommended, true, `${id} → ${to}`);
+  assert(!choice(id, to).recommended, `${id} → ${to}`);
 }
 learnStep("door", "room");
 run.add("has_cactus");
@@ -89,7 +111,7 @@ run.add("courier_gone");
 for (const id of ["courier_gone", "door"]) {
   assert.equal(choice(id, "escape_cactus").outcome, "unknown");
   assert.equal(choice(id, "room").outcome, "safe");
-  assert(!list(id).some(c => c.recommended), `${id}: нельзя советовать отход от двери`);
+  assert(choice(id, "escape_cactus").recommended, `${id}: нельзя советовать отход от двери`);
   assert(!list(id).some(c => c.to === "death_void"));
 }
 run.clear();
@@ -97,10 +119,10 @@ learnStep("cactus", "room");
 checkStep("cactus", "cactus_friend");
 run.add("tamed");
 learnStep("room", "escape");
-assert(choice("room", "escape").recommended);
+assert(!choice("room", "escape").recommended);
 run.add("has_cactus");
 checkStep("cactus_friend", "kettle");
-assert(choice("door", "room").recommended);
+assert(!choice("door", "room").recommended);
 learnStep("kettle", "room");
 for (const tea of [null, "has_tea", "tea_ready"]) {
   if (tea) run.add(tea);
@@ -112,19 +134,23 @@ for (const tea of [null, "has_tea", "tea_ready"]) {
 run.add("cactus_watered");
 checkStep("water_cactus", "door");
 mem.delete(22);
-assert(!list("door").some(c => c.recommended), "Курьер ещё не изучен, возврат приведёт по кругу");
+assert(choice("door", "death_courier").recommended, "Вместо закрытого действия предлагаем незнакомого курьера");
 mem.add(22);
 checkStep("door", "courier_gone");
 run.add("courier_gone");
 checkStep("courier_gone", "escape_cactus");
 checkStep("door", "escape_cactus");
 assert.equal(choice("door", "escape").outcome, "safe");
+assert(choice("door", "stand_still").recommended);
+learnStep("door", "stand_still");
+assert(!list("door").some(c => c.recommended));
+assert(!choice("escape_cactus", "win").recommended);
 assert.equal(choice("escape_cactus", "win").ending, "cactus");
 run.clear();
 run.add("courier_gone");
 assert.equal(choice("door", "death_void").outcome, "danger");
 assert(!list("door").some(c => c.to === "escape_cactus"));
-console.log("Проверены советы на пути к кактусу, в том числе с чаем и с мимиком.");
+console.log("Проверены рекомендации новых действий, смерти, отсутствие повторов и путь с кактусом.");
 
 assert.deepEqual(Object.keys(SCENE_ART).sort(), Object.keys(SCENES).sort());
 const art = new Set();
