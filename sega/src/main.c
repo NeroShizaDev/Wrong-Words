@@ -16,10 +16,8 @@
 #define AREA_ROWS (BOTTOM_ROW - TEXT_TOP + 1)
 #define PAGE_LINES (AREA_ROWS - 1)
 #define MAX_TEXT_LINES 64
-#define CHOICE_MARK_X (LEFT + 1)
 #define CHOICE_TEXT_X (LEFT + 2)
-#define CHOICE_INSIGHT_TEXT_X (LEFT + 4)
-#define CHOICE_WIDTH (WW_TEXT_WIDTH - 4)
+#define CHOICE_WIDTH (WW_TEXT_WIDTH - 2)
 
 #define PAL_TEXT PAL0
 #define PAL_SAFE PAL1
@@ -255,13 +253,12 @@ static void layout_game(void)
     {
         const WWChoice* choice = &game.choices[i];
         const u16 text = choice->text;
-        const u8 width = choice->insight ? CHOICE_WIDTH : CHOICE_WIDTH + 2;
-        choiceLineCount[i] = ww_wrap(ww_string(text), ww_string_length(text), width, choiceLines[i], 2);
+        choiceLineCount[i] = ww_wrap(ww_string(text), ww_string_length(text), CHOICE_WIDTH, choiceLines[i], 2);
         choiceRowsTotal += choiceLineCount[i];
         if (choice->recommended)
         {
             const u8 last = choiceLineCount[i] - 1;
-            recommendationBelow = choiceLines[i][last].length + 2 + ww_string_length(WW_UI_RECOMMENDED) > width;
+            recommendationBelow = choiceLines[i][last].length + 2 + ww_string_length(WW_UI_RECOMMENDED) > CHOICE_WIDTH;
             if (recommendationBelow) choiceRowsTotal++;
         }
     }
@@ -328,16 +325,12 @@ static void draw_game(void)
         const WWChoice* choice = &game.choices[i];
         const u8* text = ww_string(choice->text);
         const u16 pal = choice->outcome == WW_FATAL ? PAL_DANGER : choice->outcome == WW_SAFE ? PAL_SAFE : PAL_TEXT;
-        const u16 x = choice->insight ? CHOICE_INSIGHT_TEXT_X : CHOICE_TEXT_X;
         u8 line;
 
         choiceRow[i] = y;
-        /* Между курсором и подписью свободен один тайл, в том числе у озарений. */
-        if (choice->outcome == WW_FATAL) draw_icon(WW_UI_ICON_DANGER, CHOICE_MARK_X, y, PAL_DANGER);
-        if (choice->insight) draw_icon(WW_UI_ICON_INSIGHT, CHOICE_TEXT_X, y, PAL_ACCENT);
         for (line = 0; line < choiceLineCount[i]; line++, y++)
         {
-            draw_codes(text + choiceLines[i][line].start, choiceLines[i][line].length, x, y, pal);
+            draw_codes(text + choiceLines[i][line].start, choiceLines[i][line].length, CHOICE_TEXT_X, y, pal);
         }
         if (choice->recommended)
             draw_string_right(WW_UI_RECOMMENDED, recommendationBelow ? y : y - 1, PAL_SAFE);

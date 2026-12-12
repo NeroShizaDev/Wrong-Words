@@ -370,7 +370,7 @@ static void check_layout(const WWGame* game)
     for (i = 0; i < game->choiceCount; i++)
     {
         const WWChoice* choice = &game->choices[i];
-        const u8 width = WW_TEXT_WIDTH - (choice->insight ? 4 : 2);
+        const u8 width = WW_TEXT_WIDTH - 2;
         const u8 count = ww_wrap(ww_string(choice->text), ww_string_length(choice->text), width, lines, 4);
         CHECK(count >= 1 && count <= 2, "высота кнопки");
         rows += count;
@@ -447,7 +447,7 @@ static void choice_widths(void)
     for (i = 0; i < WW_CHOICE_DEF_COUNT; i++)
     {
         const u16 text = ww_choices[i].text;
-        const u8 count = ww_wrap(ww_string(text), ww_string_length(text), WW_TEXT_WIDTH - 4, lines, 8);
+        const u8 count = ww_wrap(ww_string(text), ww_string_length(text), WW_TEXT_WIDTH - 2, lines, 8);
         CHECK(count <= 2, "выбор занимает больше двух строк");
     }
 }

@@ -66,8 +66,6 @@ const UI = {
   LAYER_3: "бНОПНЯ рДЕУШ ЦТЮЪХЙЮ ЯХКЭМН ЯКСЛЮКЮЯЭ. щРН ДМН.",
   ICON_DEATH: "💀",
   ICON_ENDING: "🌅",
-  ICON_INSIGHT: "⚡",
-  ICON_DANGER: "✕",
   CURSOR: "▶",
   PROMPT: ">",
   QUOTE_OPEN: "«",

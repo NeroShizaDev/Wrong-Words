@@ -180,24 +180,29 @@ static void check_storage(void)
     memset(sram, 0, sizeof sram);
 }
 
-/* Крестик остаётся только у известных смертей. Проверяем цвет подписи и отдельный курсор.
- * Проверяем каждый кадр, включая перемещения между снимками. */
-static void check_choice_marks(void)
+/* У всех вариантов одинаковый отступ. Курсор не перекрывает текст.
+ * Проверяем цвет и символы каждой строки даже при переходах между снимками. */
+static void check_choice_text(void)
 {
     u8 i;
     if (state != STATE_GAME || page != pageCount - 1) return;
     for (i = 0; i < game.choiceCount; i++)
     {
         const WWChoice* choice = &game.choices[i];
-        const u16 row = choiceRow[i];
-        const u16 pointer = i == cursor ? glyph_tile(ww_string(WW_UI_CURSOR)[0], PAL_ACCENT) : 0;
-        const u16 mark = choice->outcome == WW_FATAL ? glyph_tile(ww_string(WW_UI_ICON_DANGER)[0], PAL_DANGER) : 0;
-        const u16 textX = choice->insight ? CHOICE_INSIGHT_TEXT_X : CHOICE_TEXT_X;
+        const u8* text = ww_string(choice->text);
         const u16 pal = choice->outcome == WW_SAFE ? PAL_SAFE : choice->outcome == WW_FATAL ? PAL_DANGER : PAL_TEXT;
-        const u8 first = ww_string(choice->text)[choiceLines[i][0].start];
-        if (tilemap[BG_A][row][textX] != glyph_tile(first, pal)) abort();
-        if (tilemap[BG_A][row][CHOICE_MARK_X] != mark || tilemap[BG_A][row][LEFT] != pointer) abort();
-        if (choice->insight && tilemap[BG_A][row][CHOICE_TEXT_X] != glyph_tile(ww_string(WW_UI_ICON_INSIGHT)[0], PAL_ACCENT)) abort();
+        u8 line;
+        for (line = 0; line < choiceLineCount[i]; line++)
+        {
+            const WWLine* part = &choiceLines[i][line];
+            const u16 row = choiceRow[i] + line;
+            const u16 pointer = i == cursor && !line ? glyph_tile(ww_string(WW_UI_CURSOR)[0], PAL_ACCENT) : 0;
+            u8 x;
+            if (row > BOTTOM_ROW || part->length > CHOICE_WIDTH) abort();
+            if (tilemap[BG_A][row][LEFT] != pointer || tilemap[BG_A][row][LEFT + 1]) abort();
+            for (x = 0; x < part->length; x++)
+                if (tilemap[BG_A][row][LEFT + 2 + x] != glyph_tile(text[part->start + x], pal)) abort();
+        }
     }
 }
 
@@ -206,7 +211,7 @@ bool SYS_doVBlankProcess(void)
     const char* action = script[step];
     u16 button = 0;
 
-    check_choice_marks();
+    check_choice_text();
 
     if (!action)
     {
