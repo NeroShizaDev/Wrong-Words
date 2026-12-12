@@ -14,7 +14,7 @@ html,
 body,
 #root {
   width: 100%;
-  min-width: 320px;
+  min-width: 0;
   min-height: 100%;
   margin: 0;
 }
@@ -143,8 +143,7 @@ button:focus-visible {
 }
 
 .gold-button:hover,
-.topbar-actions button:hover,
-.choice-button:hover {
+.topbar-actions button:hover {
   color: #ffdd57;
   border-color: #ffdd57;
   background: rgba(255, 221, 87, 0.08);
@@ -164,6 +163,8 @@ button:focus-visible {
 }
 
 .game-topbar {
+  width: min(100%, 1260px, calc(102vh + 438px));
+  margin-inline: auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -174,8 +175,19 @@ button:focus-visible {
 }
 
 .death-counter {
-  color: #c4a35a;
-  font-size: 0.95rem;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  color: #dbd3df;
+  white-space: nowrap;
+  font: 500 14px/1.35 "Segoe UI", system-ui, sans-serif;
+}
+
+.game-name {
+  font: bold 18px/1.25 Georgia, serif;
+  color: #efcb8c;
+  border-right: 1px solid #534155;
+  padding-right: 16px;
 }
 
 .topbar-actions {
@@ -184,8 +196,10 @@ button:focus-visible {
 }
 
 .topbar-actions button {
-  border: 1px solid rgba(196, 163, 90, 0.35);
-  color: #c4a35a;
+  border: 1px solid #594759;
+  font: 500 14px "Segoe UI", system-ui, sans-serif;
+  color: #f0d7b1;
+  background: #211c2b;
 }
 
 .game-layer {
@@ -197,26 +211,51 @@ button:focus-visible {
 }
 
 .scene-illustration {
+  position: relative;
   width: 100%;
-  aspect-ratio: 16 / 9;
-  max-height: min(36vh, 360px);
-  margin: 0 0 16px;
+  aspect-ratio: 2;
+  margin: 0 auto 14px;
   overflow: hidden;
-  border: 1px solid rgba(196, 163, 90, 0.28);
   border-radius: 6px;
+  outline: 1px solid rgba(196, 163, 90, 0.4);
   background: #07060d;
+  isolation: isolate;
 }
 
-.scene-illustration img {
-  display: block;
+.scene-illustration canvas {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
-  object-fit: cover;
   image-rendering: pixelated;
+}
+
+.tea-mug {
+  position: absolute;
+  pointer-events: none;
+  filter: drop-shadow(0 1px 2px #160613);
+}
+
+.tea-mug--room { width: 3.2%; left: 79.6%; bottom: 43.8%; }
+.tea-mug--door { width: 9%; left: 1%; bottom: 72%; }
+.tea-mug--hand { width: 16%; right: 2%; bottom: 1.5%; }
+.scene-illustration[data-depth="2"] { filter: grayscale(1) sepia(1) hue-rotate(70deg); }
+.scene-illustration[data-depth="3"] { filter: grayscale(1) sepia(1) saturate(5); }
+
+.story-current {
+  color: #fff3d4;
+  font-weight: bold;
+}
+
+.story-current strong {
+  color: #ffc965;
+  font-family: monospace;
+  font-size: 1.15em;
 }
 
 .story-log {
   max-height: var(--layer-height);
+  overflow-wrap: anywhere;
   padding-right: 8px;
   overflow-y: auto;
   white-space: pre-wrap;
@@ -224,12 +263,14 @@ button:focus-visible {
   text-shadow: var(--layer-shadow);
 }
 
+.choice-list::-webkit-scrollbar,
 .story-log::-webkit-scrollbar,
 .collection-panel::-webkit-scrollbar,
 .nested-layer::-webkit-scrollbar {
   width: 8px;
 }
 
+.choice-list::-webkit-scrollbar-thumb,
 .story-log::-webkit-scrollbar-thumb,
 .collection-panel::-webkit-scrollbar-thumb,
 .nested-layer::-webkit-scrollbar-thumb {
@@ -240,42 +281,112 @@ button:focus-visible {
 .choice-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  align-self: stretch;
+  min-width: 0;
   margin-top: 16px;
+  scroll-padding-bottom: 4.5rem;
+  font: 16px/1.35 "Segoe UI", system-ui, sans-serif;
+  container-type: inline-size;
+}
+
+.choice-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 4px 0 12px;
+  color: #ebbf73;
+  font: 600 21px/1.3 Georgia, serif;
+}
+
+.choice-heading::after {
+  content: "";
+  flex: 1;
+  background: linear-gradient(90deg, #916835aa, #9168351a);
+  height: 1px;
 }
 
 .choice-button {
-  width: 100%;
+  --tone: #ede8e4;
+  --subtle: #95899f;
   display: grid;
-  gap: 4px;
-  padding: var(--choice-padding);
-  border: 1px solid color-mix(in srgb, var(--layer-accent) 45%, transparent);
-  border-radius: var(--choice-radius);
-  color: var(--layer-accent);
-  background: transparent;
-  font-family: var(--layer-font);
-  font-size: var(--choice-size);
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 3px 13px;
+  flex-shrink: 0;
+  min-height: 53px;
+  padding: 10px 16px;
+  border: 0;
+  border-bottom: 1px solid #342e42;
+  color: var(--tone);
+  background: #171423;
+  line-height: 1.35;
   text-align: left;
 }
 
-.choice-button--memory {
-  border-color: rgba(255, 221, 87, 0.45);
-  color: #ffdd57;
-  background: rgba(196, 163, 90, 0.07);
+.choice-button:first-of-type { border-radius: 6px 6px 0 0; }
+.choice-button:last-child { border-radius: 0 0 6px 6px; border-bottom-color: transparent; }
+.choice-button:only-of-type { border-radius: 6px; }
+
+.choice-label { overflow-wrap: anywhere; }
+.choice-state { width: 18px; height: 18px; color: var(--subtle); }
+.choice-button--safe { --tone: #94e8b3; --subtle: #65cf98; }
+.choice-button--danger { --tone: #ff9994; --subtle: #ff817c; }
+.choice-button--recommended {
+  background: linear-gradient(100deg, #17392f, #15292a);
+  box-shadow: inset 3px 0 #72d6a0;
+}
+
+.choice-recommendation {
+  color: #acfac7;
+  font-size: 13px;
+  font-weight: 500;
+}
+
+.choice-button:hover,
+.choice-button:focus-visible {
+  color: var(--tone);
+  border-color: #655478;
+  background: #2b253e;
+  box-shadow: inset 3px 0 var(--subtle);
+}
+
+.choice-button--safe:hover,
+.choice-button--safe:focus-visible { background: #214137; }
+.choice-button--danger:hover,
+.choice-button--danger:focus-visible { background: #46242e; }
+.choice-button:focus-visible { outline-offset: -3px; }
+.choice-button:active { filter: brightness(1.25); }
+
+.choice-button--back,
+.choice-list:not(:has(.choice-button--back)) .choice-button--recommended {
+  position: sticky;
+  bottom: 0;
+  z-index: 1;
 }
 
 .choice-button__glitch {
-  color: rgba(255, 102, 51, 0.62);
-  font-size: 0.78em;
-  line-height: 1.2;
+  grid-column: 1 / -1;
+  color: #e29278;
+  font: 12px/1.2 monospace;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
 
+.nested-layer .choice-list { font: 14px/1.3 monospace; }
+.nested-layer .choice-button { min-height: 42px; }
+
+@container (max-width: 360px) {
+  .choice-button { column-gap: 9px; font-size: 15px; padding-inline: 12px; }
+  .choice-recommendation { grid-column: 1; font-size: 12px; }
+}
+
 .nested-layer {
-  max-height: var(--nested-height);
-  margin: 8px 0;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  margin: 0;
   padding: var(--nested-padding);
   overflow: auto;
   border: var(--nested-border);
@@ -325,6 +436,12 @@ button:focus-visible {
   background: rgba(255, 0, 0, 0.06);
 }
 
+.death-card--locked {
+  border-left-color: #655979;
+  background: #171525;
+}
+.death-card--locked .death-card__desc { letter-spacing: .15em; }
+
 .death-card__number {
   color: #c4a35a;
   font-size: 0.78rem;
@@ -360,12 +477,8 @@ button:focus-visible {
 }
 
 .ending-card {
-  max-width: 560px;
-}
-
-.ending-icon {
-  margin-bottom: 20px;
-  font-size: 4rem;
+  width: min(100%, 560px);
+  margin-block: auto;
 }
 
 .ending-card h1 {
@@ -418,30 +531,32 @@ button:focus-visible {
     min-height: 0;
   }
 
-  .wrong-words-shell > .game-layer {
+  .game-layer {
     display: grid;
     flex: 1;
-    grid-template-columns: minmax(0, 1fr) minmax(260px, 340px);
+    grid-template-columns: minmax(0, 1fr) clamp(265px, 33vw, 416px);
     grid-template-rows: auto minmax(0, 1fr);
     column-gap: 20px;
-    width: min(1180px, 100%);
+    width: min(1260px, 100%, calc(102vh + 438px));
     min-height: 0;
   }
 
-  .wrong-words-shell > .game-layer > .scene-illustration {
+  .game-layer > .scene-illustration {
     grid-column: 1;
     grid-row: 1;
-    max-height: 34vh;
+    width: min(100%, 102vh);
+    width: min(100%, round(down, 102vh, 2px));
+    align-self: start;
   }
 
-  .wrong-words-shell > .game-layer > .story-log {
+  .game-layer > .story-log {
     grid-column: 1;
     grid-row: 2;
     min-height: 0;
     max-height: none;
   }
 
-  .wrong-words-shell > .game-layer > .choice-list {
+  .game-layer > .choice-list {
     grid-column: 2;
     grid-row: 1 / span 2;
     min-height: 0;
@@ -454,6 +569,17 @@ button:focus-visible {
     flex: 1;
     max-height: none;
   }
+}
+
+@media (max-width: 780px) {
+  .game-name { display: none; }
+  .death-counter { gap: 10px; }
+}
+
+@media (max-width: 700px), (max-height: 530px) {
+  .choice-heading { display: none; }
+  .choice-button { min-height: 44px; padding-block: 7px; font-size: 15px; }
+  .story-log { font-size: 15px; line-height: 1.54; }
 }
 
 @media (max-width: 700px) {
@@ -486,28 +612,28 @@ button:focus-visible {
     padding: 6px 12px;
   }
 
-  .wrong-words-shell > .game-layer {
+  .game-layer {
     display: flex;
     flex: 1;
     flex-direction: column;
     min-height: 0;
   }
 
-  .wrong-words-shell > .game-layer > .scene-illustration {
+  .game-layer > .scene-illustration {
     flex-shrink: 0;
-    max-height: 16dvh;
+    width: min(100%, 48dvh);
     margin-bottom: 10px;
   }
 
-  .wrong-words-shell > .game-layer > .story-log {
+  .game-layer > .story-log {
     flex: 1 1 0;
-    min-height: 5rem;
+    min-height: 0;
     max-height: none;
   }
 
-  .wrong-words-shell > .game-layer > .choice-list {
+  .game-layer > .choice-list {
     flex-shrink: 0;
-    max-height: 48dvh;
+    max-height: 41dvh;
     margin-top: 10px;
     overflow-y: auto;
   }
@@ -517,6 +643,26 @@ button:focus-visible {
     flex: 1;
     max-height: none;
   }
+}
+
+@media (max-height: 530px) {
+  .wrong-words-shell { padding: 6px 10px; }
+  .game-topbar { margin-bottom: 6px; padding-bottom: 6px; }
+  .topbar-actions button { min-height: 32px; padding: 4px 12px; }
+  .game-layer > .scene-illustration { width: min(100%, 78dvh); margin-bottom: 6px; }
+  .game-layer > .choice-list { font-size: 14px; }
+  .nested-layer { padding: 2px; }
+}
+
+@media (max-height: 530px) and (max-width: 700px) {
+  .game-layer > .scene-illustration { width: min(100%, 34dvh); }
+  .game-layer > .choice-list { max-height: 36dvh; margin-top: 6px; }
+}
+
+@media (max-width: 380px) {
+  .death-counter { gap: 7px; font-size: .74rem; }
+  .topbar-actions button { padding: 4px 8px; }
+  .game-topbar { gap: 4px; }
 }
 
 /* «Дичь идёт»: мобильная аркада в рамке телефона, на ПК тоже. */

@@ -1,6 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { CSSProperties } from "react";
-import menuArt from "../Arts/wrong-words-menu-v2.png";
+import menuArt from "../Arts/locations/bed.png";
+import { SceneArt } from "./SceneArt";
+import { visibleChoices, type VisibleChoice } from "./choiceHints";
 import computerTheme from "../Music/NeroShizaDev - Ceiling Watcher.mp3";
 import mainTheme from "../Music/NeroShizaDev - Layer Drop.mp3";
 import deathTheme from "../Music/NeroShizaDev - Pew Error Snap.mp3";
@@ -12,8 +14,6 @@ import {
   DIED_FLAG,
   ENDINGS,
   GAME_TITLE,
-  IDLE_CHOICE_TEXT,
-  IDLE_SCENE,
   MAX_LAYER_DEPTH,
   NESTED_EXIT_SCENE,
   NESTED_START_SCENE,
@@ -21,23 +21,13 @@ import {
   SCENES,
   START_SCENE,
   TOO_DEEP_SCENE,
-  checkCondition,
-  isInsight,
   resolveScene,
   sceneText,
 } from "./story";
-import type { ChoiceAction, DeathId, EndingId, MemoryKey, StoryContext } from "./story";
+import type { DeathId, EndingId, MemoryKey, StoryContext } from "./story";
 import { RUNNER_BEST_KEY, RunnerGame } from "./RunnerGame";
 
 type MusicTrack = "menu" | "main" | "computer" | "death" | "collection" | "victory";
-
-type VisibleChoice = {
-  text: string;
-  to?: string;
-  action?: ChoiceAction | "wake";
-  ending?: EndingId;
-  insight: boolean;
-};
 
 type GraphicsLevel = {
   name: string;
@@ -68,7 +58,7 @@ const GRAPHICS_LEVELS: GraphicsLevel[] = [
   {
     name: "HD Remaster",
     fontFamily: "'Georgia', 'Palatino', serif",
-    fontSize: "15px",
+    fontSize: "17px",
     color: "#e8e0d4",
     bg: "#1a1a2e",
     accent: "#c4a35a",
@@ -98,7 +88,7 @@ const GRAPHICS_LEVELS: GraphicsLevel[] = [
     accent: "#33ff33",
     border: "1px solid #33ff33",
     textShadow: "0 0 5px rgba(51,255,51,0.5)",
-    prefix: "> ",
+    prefix: "",
     descStyle: "Вы — @. Стол — [СТОЛ]. Шкаф — [ШКАФ]. Добро пожаловать в терминал.",
   },
   {
@@ -187,12 +177,12 @@ function isCollectionComplete(deaths: Set<DeathId>, endings: Set<EndingId>) {
   );
 }
 
-function DeathCard({ id, death }: { id: DeathId; death: (typeof DEATHS)[DeathId] }) {
+function DeathCard({ id, death, unlocked }: { id: DeathId; death: (typeof DEATHS)[DeathId]; unlocked: boolean }) {
   return (
-    <article className="death-card">
+    <article className={unlocked ? "death-card" : "death-card death-card--locked"}>
       <div className="death-card__number">💀 СМЕРТЬ #{id}</div>
       <div className="death-card__name">{death.name}</div>
-      <div className="death-card__desc">{death.desc}</div>
+      <div className="death-card__desc">{unlocked ? death.desc : "???"}</div>
     </article>
   );
 }
@@ -210,7 +200,7 @@ type GameLayerProps = {
   onNestedDeath?: (id: DeathId, text: string) => void;
 };
 
-const DIVIDER = "═══════════════════════════";
+const DIVIDER = "════════════════════════";
 
 function GameLayer({
   depth = 0,
@@ -225,6 +215,12 @@ function GameLayer({
   onNestedDeath,
 }: GameLayerProps) {
   const [log, setLog] = useState("");
+  const currentLine = log.lastIndexOf("\n") + 1;
+  const [frame, setFrame] = useState(() => ({
+    scene: depth ? NESTED_START_SCENE : START_SCENE,
+    run: new Set<string>(),
+  }));
+  const choicesRef = useRef<HTMLDivElement>(null);
   const [choices, setChoices] = useState<VisibleChoice[]>([]);
   const [nestedGame, setNestedGame] = useState(false);
   const runRef = useRef<Set<string>>(new Set());
@@ -241,10 +237,18 @@ function GameLayer({
   }, [memory]);
 
   useEffect(() => {
-    if (logRef.current) {
-      logRef.current.scrollTop = logRef.current.scrollHeight;
-    }
-  }, [log, choices]);
+    const element = logRef.current;
+    if (!element || hidden) return;
+    const showLastLine = () => { element.scrollTop = element.scrollHeight; };
+    showLastLine();
+    const observer = new ResizeObserver(showLastLine);
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, [log, choices, hidden]);
+
+  useEffect(() => {
+    if (choicesRef.current) choicesRef.current.scrollTop = 0;
+  }, [choices]);
 
   const format = (block: string) =>
     block
@@ -274,6 +278,7 @@ function GameLayer({
     const death = DEATHS[deathId];
     memoryRef.current.add(deathId);
     lastDeathRef.current = deathId;
+    if (fromNestedGame) setFrame({ scene: NESTED_START_SCENE, run: new Set(runRef.current) });
     runRef.current = new Set();
     onDeath(deathId);
     if (!memoryRef.current.has(DIED_FLAG)) {
@@ -295,7 +300,7 @@ function GameLayer({
         isNew ? "Новая смерть в коллекции. Вы запомнили, как это случилось." : "Опять это. Вы ведь уже знали, чем кончится.",
       ].join("\n"),
     );
-    setChoices([{ text: "Открыть глаза (опять…)", action: "wake", insight: false }]);
+    setChoices([{ text: "Открыть глаза (опять…)", action: "wake", insight: false, outcome: "unknown" }]);
   };
 
   const enter = (sceneId: string, replace = false) => {
@@ -316,6 +321,8 @@ function GameLayer({
     for (const flag of scene.unset ?? []) runRef.current.delete(flag);
 
     const ctx = context();
+    // Снимок до сброса жизни сохраняет предметы в кадре смерти.
+    setFrame({ scene: sceneId, run: new Set(ctx.run) });
     const text = sceneText(scene, ctx);
 
     if (scene.death !== undefined) {
@@ -326,21 +333,7 @@ function GameLayer({
     append(scene.showGraphics ? `${style.descStyle}\n\n${text}` : text, replace);
     if (depth === 0) onMusicCue?.(scene.music === "computer" ? "computer" : "main");
 
-    const next: VisibleChoice[] = (scene.choices ?? [])
-      .filter((choice) => checkCondition(choice.if, ctx))
-      .map((choice) => ({
-        text: choice.text,
-        to: choice.to,
-        action: choice.action,
-        ending: choice.ending,
-        insight: isInsight(choice),
-      }));
-
-    if (depth === 0 && scene.idle !== false && next.length > 0) {
-      next.push({ text: IDLE_CHOICE_TEXT, to: IDLE_SCENE, insight: false });
-    }
-
-    setChoices(next);
+    setChoices(visibleChoices(scene, ctx));
   };
 
   useEffect(() => {
@@ -351,6 +344,10 @@ function GameLayer({
   }, []);
 
   const choose = (choice: VisibleChoice) => {
+    if (choice.learnedKey && !memoryRef.current.has(choice.learnedKey)) {
+      memoryRef.current.add(choice.learnedKey);
+      onMemory(choice.learnedKey);
+    }
     switch (choice.action) {
       case "wake":
         enter(RESPAWN_SCENE);
@@ -390,13 +387,13 @@ function GameLayer({
             "--nested-border": style.border,
             "--nested-radius": depth > 1 ? "0" : "6px",
             "--nested-padding": depth > 2 ? "4px" : "8px",
-            "--nested-height": `${Math.max(200, 400 - depth * 80)}px`,
             "--nested-shadow": depth === 0 ? "0 0 20px rgba(196,163,90,0.2)" : "none",
           } as CSSProperties
         }
       >
         <GameLayer
           depth={depth + 1}
+          hidden={hidden}
           memory={memory}
           lastDeath={lastDeathRef.current}
           onDeath={onDeath}
@@ -432,40 +429,56 @@ function GameLayer({
       }
       aria-label={style.name}
     >
-      {depth === 0 && (
-        <figure className="scene-illustration" aria-label={`Комната из игры «${GAME_TITLE}»`}>
-          <img src={menuArt} alt="" />
-        </figure>
-      )}
+      <SceneArt scene={frame.scene} run={frame.run} depth={depth} />
 
-      <div ref={logRef} className="story-log">
-        {log}
+      <div ref={logRef} className="story-log" tabIndex={0} aria-label="История">
+        {log.slice(0, currentLine)}
+        <span className="story-current" aria-live="polite">
+          <strong aria-hidden="true">&gt; </strong>{log.slice(currentLine)}
+        </span>
       </div>
 
       {choices.length > 0 && (
-        <div className="choice-list">
+        <div className="choice-list" ref={choicesRef} role="group" aria-label="Действия">
+          <div className="choice-heading" aria-hidden="true">
+            <svg width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" strokeWidth="1.5">
+              <path d="M1 11h3l5-5h8l5 5h3M4 11l5 5h8l5-5M13 0v4m0 14v4M3 3l3 3m14 10 3 3M3 19l3-3M20 6l3-3" />
+              <path d="m13 7 3 4-3 4-3-4z" fill="currentColor" stroke="none" />
+            </svg>
+            Что сделать?
+          </div>
           {choices.map((choice, index) => {
             const label = (choice.insight ? "⚡ " : "") + choice.text;
+            const hint = choice.recommended ? "Рекомендуется"
+              : choice.outcome === "danger" ? "Смертельный исход"
+              : choice.outcome === "safe" ? "Безопасно" : "";
+            const back = choice.to === "room" && ["wardrobe", "robe", "book"].includes(frame.scene);
             const glitchedHint = depth >= 3 ? corruptText(label, depth) : null;
 
             return (
               <button
                 key={`${choice.to ?? choice.action}-${index}`}
                 type="button"
-                className={`choice-button ${choice.insight ? "choice-button--memory" : ""}`}
-                style={
-                  {
-                    "--choice-padding": depth > 2 ? "4px 8px" : "8px 14px",
-                    "--choice-size": depth > 2 ? "12px" : "13px",
-                    "--choice-radius": depth > 1 ? "0" : "4px",
-                  } as CSSProperties
-                }
+                className={["choice-button", "choice-button--" + choice.outcome,
+                  choice.recommended && "choice-button--recommended", back && "choice-button--back",
+                ].filter(Boolean).join(" ")}
                 title={glitchedHint ?? undefined}
-                aria-label={label}
+                aria-label={hint ? label + ". " + hint : label}
                 onClick={() => choose(choice)}
               >
-                {prefix}
-                {label}
+                <span className="choice-label">
+                  {back && <span aria-hidden="true">← </span>}
+                  {prefix}{label}
+                </span>
+                {choice.recommended && (
+                  <span className="choice-recommendation" aria-hidden="true">Рекомендуется</span>
+                )}
+                {choice.outcome !== "safe" && (
+                  <svg className="choice-state" aria-hidden="true" viewBox="0 0 20 20" fill="none"
+                    stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                    <path d={choice.outcome === "danger" ? "m5 5 10 10M5 15 15 5" : "m8 5 5 5-5 5"} />
+                  </svg>
+                )}
                 {glitchedHint !== null && (
                   <span className="choice-button__glitch" aria-hidden="true">
                     {glitchedHint}
@@ -633,8 +646,8 @@ export default function App() {
     return (
       <main className="ending-screen">
         <div className="ending-card">
-          <div className="ending-icon">{currentEnding.icon}</div>
-          <h1>{currentEnding.title}</h1>
+          <SceneArt scene={ending === "survivor" ? "escape" : "escape_cactus"} run={new Set()} depth={0} />
+          <h1>{currentEnding.icon} {currentEnding.title}</h1>
           <p>{currentEnding.desc}</p>
           {collectionComplete && (
             <p className="ending-unlock">
@@ -706,7 +719,9 @@ export default function App() {
     <main className="wrong-words-shell">
       <header className="game-topbar">
         <div className="death-counter">
-          💀 {deaths.size} / {TOTAL_DEATHS} · 🌅 {endings.size} / {TOTAL_ENDINGS}
+          <span className="game-name">{GAME_TITLE}</span>
+          <span title="Смерти">💀 {deaths.size} / {TOTAL_DEATHS}</span>
+          <span title="Концовки">🌅 {endings.size} / {TOTAL_ENDINGS}</span>
         </div>
         <div className="topbar-actions">
           <button type="button" onClick={() => setShowCollection((value) => !value)}>
@@ -743,13 +758,7 @@ export default function App() {
           {Object.entries(DEATHS).map(([id, death]) => {
             const deathId = Number(id) as DeathId;
 
-            return deaths.has(deathId) ? (
-              <DeathCard key={id} id={deathId} death={death} />
-            ) : (
-              <article key={id} className="locked-death">
-                💀 СМЕРТЬ #{id}: ???
-              </article>
-            );
+            return <DeathCard key={id} id={deathId} death={death} unlocked={deaths.has(deathId)} />;
           })}
         </section>
       )}
