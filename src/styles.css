@@ -328,16 +328,10 @@ button:focus-visible {
 .choice-button:only-of-type { border-radius: 6px; }
 
 .choice-label { overflow-wrap: anywhere; }
-.choice-state { width: 18px; height: 18px; color: var(--subtle); }
 .choice-button--safe { --tone: #94e8b3; --subtle: #65cf98; }
 .choice-button--danger { --tone: #ff9994; --subtle: #ff817c; }
-.choice-button--recommended {
-  background: linear-gradient(100deg, #17392f, #15292a);
-  box-shadow: inset 3px 0 #72d6a0;
-}
-
 .choice-recommendation {
-  color: #acfac7;
+  color: var(--tone);
   font-size: 13px;
   font-weight: 500;
 }

@@ -106,8 +106,9 @@ app.whenReady().then(async () => {
     await shot("stool");
     await play("Отойти от стола");
     await shot("hints");
-    assert.equal(await run("document.querySelectorAll('.choice-key, .choice-button--safe svg').length"), 0);
+    assert.equal(await run("document.querySelectorAll('.choice-key, .choice-button svg').length"), 0);
     assert(await run("!!document.querySelector('.choice-button:last-child .choice-recommendation')"));
+    assert(await run("Array.from(document.querySelectorAll('.choice-label')).every(el => !/^[0-9⚡✓✔✕×←]/.test(el.innerText))"));
     await play("Подойти к кактусу", "Потрогать кактус");
     await play("Открыть глаза", "Осторожно встать", "Подойти к двери", "Открыть курьеру");
     await play("Открыть глаза", "Осторожно встать", "Подойти к кактусу", "Протянуть ладонь");
