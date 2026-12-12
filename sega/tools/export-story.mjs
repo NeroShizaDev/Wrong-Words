@@ -9,6 +9,7 @@ import {
   DEATHS,
   DIED_FLAG,
   ENDINGS,
+  GAME_TITLE,
   IDLE_CHOICE_TEXT,
   IDLE_SCENE,
   LAST_DEATH_TOKEN,
@@ -34,8 +35,7 @@ const TEXT_WIDTH = 38;
 
 // Строки интерфейса Mega Drive. Описания слоёв повторяют GRAPHICS_LEVELS из src/App.tsx.
 const UI = {
-  TITLE: "НЕВЕРНЫЕ СЛОВА",
-  TITLE_EN: "WRONG WORDS",
+  TITLE: GAME_TITLE,
   EYEBROW: "07:00 · 220 В манны",
   SUBTITLE_1: "Ваш мир. Ваша комната.",
   SUBTITLE_2: "Только за ночь в неё пришла магия —",

@@ -142,12 +142,12 @@ static void scripted(void)
         CHECK(game.music == WW_MUSIC_COMPUTER, "за компьютером играет его тема");
     }
     {
-        static const char* const steps[] = {"Запустить «Wrong Words Demo»", "Выйти из игры", NULL};
+        static const char* const steps[] = {"Запустить демо «Неверные слова (Wrong Words)»", "Выйти из игры", NULL};
         play(&game, steps);
         CHECK(game.depth == 0 && game.screen == WW_SCREEN_SCENE, "выход из игры возвращает к компьютеру");
     }
     {
-        static const char* const steps[] = {"Запустить «Wrong Words Demo»", "Запустить игру на компьютере в игре",
+        static const char* const steps[] = {"Запустить демо «Неверные слова (Wrong Words)»", "Запустить игру на компьютере в игре",
                                             "Запустить игру на компьютере в игре", NULL};
         play(&game, steps);
         CHECK(game.depth == 3, "третий слой");
