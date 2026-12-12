@@ -5,8 +5,17 @@
 | | |
 |---|---|
 | ![Титульный экран](docs/title.png) | ![Комната](docs/room.png) |
-| ![Смерть](docs/death.png) | ![Третий слой игры в игре](docs/layer-3.png) |
-| ![Знакомство с кактусом](docs/insight.png) | ![Концовка](docs/ending.png) |
+| ![Смерть](docs/death.png) | ![Знакомство с кактусом](docs/insight.png) |
+| ![Первый слой игры в игре](docs/layer-1.png) | ![Третий слой игры в игре](docs/layer-3.png) |
+
+<details>
+<summary>Два пути из комнаты (спойлеры)</summary>
+
+| | |
+|---|---|
+| ![Побег на мимике](docs/escape.png) | ![Концовка с кактусом](docs/ending.png) |
+
+</details>
 
 ## Управление
 

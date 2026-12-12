@@ -128,7 +128,11 @@ static const char* const script[] = {
     "Открыть глаза", "Осторожно встать", "Подойти к кактусу", "?13-cactus-insight",
     "Протянуть ладонь", "?13-cactus-taken", "Заняться чайником", "пока кактус сторожит", "?14-watered",
     "Подойти к двери", "Сделать вид", "довериться кактусу", "?15-green-corridor",
-    "Выйти во двор", "!16-ending", "B", "!17-reset",
+    "Выйти во двор", "!16-ending", "A",
+    "Резко вскочить", "Открыть глаза", "Выбраться из-под одеяла", "Подойти к компьютеру",
+    "Бросить одеяло на стул-мимик", "Открыть глаза", "Выбраться из-под одеяла",
+    "Подойти к компьютеру", "нырнуть за шкаф", "Выехать в дверь", "?16-escape",
+    "Навстречу закату", "!16-survivor", "B", "!17-reset",
     NULL,
 };
 
@@ -227,6 +231,7 @@ bool SYS_doVBlankProcess(void)
     {
         if (action[0] == '?' && state != STATE_GAME) abort();
         if (!strcmp(action, "!16-ending") && (state != STATE_ENDING || game.wonEnding != 1)) abort();
+        if (!strcmp(action, "!16-survivor") && (state != STATE_ENDING || game.wonEnding != 0 || ww_ending_count(&game) != 2)) abort();
         snapshot(action + 1);
         step++;
         return TRUE;

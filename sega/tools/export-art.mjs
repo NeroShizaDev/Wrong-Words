@@ -62,7 +62,7 @@ function paeth(a, b, c) {
 const focus = {
   bed: 0.96, room: 0.63, computer: 0.57, stool: 0.76,
   cactus: 0.31, tea: 0.25, wardrobe: 0.35, wardrobeWorn: 0.35,
-  window: 0.08, door: 0.88, clearDoor: 0.88, kettle: 0.61, escape: 0.39, corridor: 0.60,
+  window: 0.08, door: 0.88, clearDoor: 0.88, kettle: 0.61, escape: 0.22, corridor: 0.60,
 };
 const bayer = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
