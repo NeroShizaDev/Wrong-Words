@@ -33,8 +33,7 @@ function priority(choice: VisibleChoice, ctx: StoryContext) {
   if (choice.action === "win" || choice.to === "escape" || choice.to === "escape_cactus") return 100;
   if (choice.action === "exit") return 90;
   if (choice.action === "launch" || choice.to === IDLE_SCENE || choice.to?.startsWith("lie_")) return 0;
-  if (choice.to === "door" && (ctx.run.has("cactus_watered") || ctx.run.has("tamed"))) return 85;
-  if (choice.to === "kettle" && ctx.run.has("has_cactus") && !ctx.run.has("cactus_watered")) return 80;
+  if (choice.to === "door" && ctx.run.has("tamed")) return 85;
   if (choice.to === "computer" && ctx.run.has("has_blanket") && ctx.mem.has(23)) return 80;
   if (choice.to === "cactus" && ctx.mem.has(20)) return 75;
   if (choice.to === "tame" || choice.to === "water_cactus" || choice.to === "courier_gone") return 70;
@@ -51,9 +50,13 @@ export function visibleChoices(scene: SceneVariant, ctx: StoryContext): VisibleC
   const choices = available.map((choice) => assess(choice, ctx));
   if (choices.length < 2) return choices;
 
+  // Сначала учитываем цель игрока. Знакомая кнопка «Отойти» не должна
+  // вытеснять ещё не опробованное продолжение или вести по кругу.
+  const step = scene.choices?.find(c => c.preferIf && checkCondition(c.preferIf, ctx));
   let best = -1;
   let score = 0;
   choices.forEach((choice, index) => {
+    if (step && available[index] !== step) return;
     const next = priority(choice, ctx);
     if (next > score) {
       best = index;

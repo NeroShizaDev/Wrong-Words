@@ -58,6 +58,7 @@ for (const [id, scene] of Object.entries(SCENES)) {
 
     for (const choice of variant.choices ?? []) {
       collectCondition(choice.if, `${where} → «${choice.text}»`);
+      collectCondition(choice.preferIf, `${where} → «${choice.text}»`);
       if (choice.to) {
         if (!sceneIds.has(choice.to)) errors.push(`${where}: выбор «${choice.text}» ведёт в несуществующую сцену "${choice.to}"`);
         targets.add(choice.to);
