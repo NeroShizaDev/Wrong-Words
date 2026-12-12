@@ -300,7 +300,7 @@ function GameLayer({
         isNew ? "Новая смерть в коллекции. Вы запомнили, как это случилось." : "Опять это. Вы ведь уже знали, чем кончится.",
       ].join("\n"),
     );
-    setChoices([{ text: "Открыть глаза (опять…)", action: "wake", insight: false, outcome: "unknown" }]);
+    setChoices([{ text: "Открыть глаза (опять…)", action: "wake", outcome: "unknown" }]);
   };
 
   const enter = (sceneId: string, replace = false) => {

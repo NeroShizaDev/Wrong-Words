@@ -160,7 +160,7 @@ export type ChoiceDef = {
   action?: ChoiceAction;
   ending?: EndingId;
   if?: Condition;
-  /** Продолжение текущей цепочки. Пока оно не изучено, не советуем обходной путь. */
+  /** Среди ещё не изученных пунктов сначала предлагаем продолжение цепочки. */
   preferIf?: Condition;
 };
 
@@ -996,9 +996,4 @@ export function lastDeathLabel(lastDeath: DeathId | null | undefined): string {
 export function sceneText(variant: SceneVariant, context: StoryContext): string {
   const notes = (variant.notes ?? []).filter((note) => checkCondition(note.if, context)).map((note) => note.text);
   return [variant.text, ...notes].join("\n").replaceAll(LAST_DEATH_TOKEN, lastDeathLabel(context.lastDeath));
-}
-
-/** Озарение открывается благодаря памяти героя и учитывается при выборе рекомендации. */
-export function isInsight(choice: ChoiceDef): boolean {
-  return (choice.if?.mem?.length ?? 0) > 0;
 }
