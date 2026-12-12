@@ -44,6 +44,8 @@ typedef struct
     u8 action;
     u8 ending;
     u8 insight;
+    u16 learnedBase;
+    u8 priority;
 } WWChoiceDef;
 
 typedef struct

@@ -13,6 +13,8 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
+        with:
+          lfs: true
 
       - name: Set up Node.js
         uses: actions/setup-node@v4
@@ -21,6 +23,9 @@ jobs:
 
       - name: Check that Mega Drive data matches src/story.ts
         run: node sega/tools/export-story.mjs --check
+
+      - name: Сверить панорамы с игровыми сценами
+        run: node sega/tools/export-art.mjs --check
 
       - name: Build ROM with SGDK 2.11
         run: |

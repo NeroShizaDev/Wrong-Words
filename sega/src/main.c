@@ -6,21 +6,23 @@
 #include <genesis.h>
 
 #include "ww_engine.h"
+#include "ww_art.h"
 
 #define SCREEN_COLS 40
 #define LEFT 1
 #define STATUS_ROW 1
-#define TEXT_TOP 3
+#define TEXT_TOP 10
 #define BOTTOM_ROW 26
 #define AREA_ROWS (BOTTOM_ROW - TEXT_TOP + 1)
 #define PAGE_LINES (AREA_ROWS - 1)
 #define MAX_TEXT_LINES 64
+#define CHOICE_MARK_X (LEFT + 1)
 #define CHOICE_TEXT_X (LEFT + 2)
 #define CHOICE_INSIGHT_TEXT_X (LEFT + 4)
 #define CHOICE_WIDTH (WW_TEXT_WIDTH - 4)
 
 #define PAL_TEXT PAL0
-#define PAL_INSIGHT PAL1
+#define PAL_SAFE PAL1
 #define PAL_ACCENT PAL2
 #define PAL_DANGER PAL3
 
@@ -57,17 +59,17 @@ static u16 choiceRow[WW_MAX_CHOICES];
 static u8 choiceRowsTotal;
 static u8 page;
 static u8 pageCount;
+static u8 lastPageStart;
+static bool recommendationBelow;
 static u8 cursor;
 
 static u8 collectionCursor;
 static u8 collectionScroll;
 
-/* Цвета слоёв игры в игре повторяют GRAPHICS_LEVELS из веб-версии: фон и текст. */
-static const u16 layerColors[4][2] = {
-    {RGB24_TO_VDPCOLOR(0x0a0a12), RGB24_TO_VDPCOLOR(0xe8e0d4)},
-    {RGB24_TO_VDPCOLOR(0x101018), RGB24_TO_VDPCOLOR(0xb0b0b0)},
-    {RGB24_TO_VDPCOLOR(0x000000), RGB24_TO_VDPCOLOR(0x33ff33)},
-    {RGB24_TO_VDPCOLOR(0x0a0000), RGB24_TO_VDPCOLOR(0xff6633)},
+/* Белый цвет действий не зависит от того, на каком слое находится герой. */
+static const u16 layerBackground[4] = {
+    RGB24_TO_VDPCOLOR(0x0a0a12), RGB24_TO_VDPCOLOR(0x101018),
+    RGB24_TO_VDPCOLOR(0x000000), RGB24_TO_VDPCOLOR(0x0a0000),
 };
 
 static void on_joy(u16 joy, u16 changed, u16 joyState)
@@ -145,33 +147,44 @@ static void draw_status(void)
     draw_count(ww_ending_count(&game), WW_ENDING_COUNT, x + 4, STATUS_ROW, PAL_ACCENT);
 }
 
-static void set_layer_colors(u8 depth)
-{
-    const u8 level = depth > 3 ? 3 : depth;
-
-    PAL_setColor(0, layerColors[level][0]);
-    PAL_setColor(1, layerColors[level][1]);
-}
-
 static void clear_screen(u8 depth)
 {
+    if (state != STATE_GAME) ww_hide_art();
     VDP_clearPlane(BG_A, TRUE);
-    set_layer_colors(depth);
+    PAL_setColor(0, layerBackground[depth > 3 ? 3 : depth]);
 }
 
 /* ── Сохранение в SRAM картриджа ─────────────────────────────────────────── */
 
 static const u8 saveMagic[4] = {'W', 'W', '0', '1'};
 
+/* Сохранения WW01 остаются читаемыми. Первые десять байтов не меняются.
+ * Расширение хранит биты проверенных действий и контрольную сумму, которая
+ * учитывает порядок ключей. Незнакомое расширение оставляем пустым. */
+#define LEARN_START 10
+#define LEARN_CHECK (LEARN_START + WW_LEARN_BYTES)
+
+static u32 learned_checksum(void)
+{
+    u32 check = WW_LEARN_SCHEMA;
+    u16 i;
+    for (i = 0; i < WW_LEARN_BYTES; i++)
+        check = ((check << 5) | (check >> 27)) ^ game.learned[i];
+    return check;
+}
+
 static void save_progress(void)
 {
-    u8 i;
+    const u32 check = learned_checksum();
+    u16 i;
 
     SRAM_enable();
     for (i = 0; i < 4; i++) SRAM_writeByte(i, saveMagic[i]);
     for (i = 0; i < 4; i++) SRAM_writeByte(4 + i, (u8) (game.memory >> (24 - i * 8)));
     SRAM_writeByte(8, game.endings);
     SRAM_writeByte(9, (u8) game.lastDeath);
+    for (i = 0; i < WW_LEARN_BYTES; i++) SRAM_writeByte(LEARN_START + i, game.learned[i]);
+    for (i = 0; i < 4; i++) SRAM_writeByte(LEARN_CHECK + i, (u8) (check >> (24 - i * 8)));
     SRAM_disable();
     game.saveDirty = FALSE;
 }
@@ -182,7 +195,7 @@ static void load_progress(void)
     u8 endings = 0;
     s8 lastDeath = WW_NO_DEATH;
     bool valid = TRUE;
-    u8 i;
+    u16 i;
 
     SRAM_enableRO();
     for (i = 0; i < 4; i++)
@@ -193,9 +206,15 @@ static void load_progress(void)
         endings = SRAM_readByte(8);
         lastDeath = (s8) SRAM_readByte(9);
     }
-    SRAM_disable();
-
     ww_load_progress(&game, memory, endings, lastDeath);
+    if (valid)
+    {
+        u32 check = 0;
+        for (i = 0; i < WW_LEARN_BYTES; i++) game.learned[i] = SRAM_readByte(LEARN_START + i);
+        for (i = 0; i < 4; i++) check = (check << 8) | SRAM_readByte(LEARN_CHECK + i);
+        if (check != learned_checksum()) ww_load_progress(&game, memory, endings, lastDeath);
+    }
+    SRAM_disable();
 }
 
 /* ── Титульный экран ─────────────────────────────────────────────────────── */
@@ -212,7 +231,7 @@ static void show_title(void)
     titleCursor = 0;
     clear_screen(0);
     draw_string_center(WW_UI_EYEBROW, 6, PAL_ACCENT);
-    draw_string_center(WW_UI_TITLE, 8, PAL_INSIGHT);
+    draw_string_center(WW_UI_TITLE, 8, PAL_ACCENT);
     draw_string_center(WW_UI_SUBTITLE_1, 12, PAL_TEXT);
     draw_string_center(WW_UI_SUBTITLE_2, 13, PAL_TEXT);
     draw_string_center(WW_UI_SUBTITLE_3, 14, PAL_TEXT);
@@ -226,24 +245,39 @@ static void show_title(void)
 
 static void layout_game(void)
 {
-    const u8 indent = game.depth >= 2 ? 2 : 0;
     u8 room;
     u8 i;
 
-    textLineCount = ww_wrap(game.text, game.textLength, WW_TEXT_WIDTH - indent, textLines, MAX_TEXT_LINES);
-
+    textLineCount = ww_wrap(game.text, game.textLength, WW_TEXT_WIDTH, textLines, MAX_TEXT_LINES);
     choiceRowsTotal = 0;
+    recommendationBelow = FALSE;
     for (i = 0; i < game.choiceCount; i++)
     {
-        const u16 text = game.choices[i].text;
-        choiceLineCount[i] = ww_wrap(ww_string(text), ww_string_length(text), CHOICE_WIDTH, choiceLines[i], 2);
+        const WWChoice* choice = &game.choices[i];
+        const u16 text = choice->text;
+        const u8 width = choice->insight ? CHOICE_WIDTH : CHOICE_WIDTH + 2;
+        choiceLineCount[i] = ww_wrap(ww_string(text), ww_string_length(text), width, choiceLines[i], 2);
         choiceRowsTotal += choiceLineCount[i];
+        if (choice->recommended)
+        {
+            const u8 last = choiceLineCount[i] - 1;
+            recommendationBelow = choiceLines[i][last].length + 2 + ww_string_length(WW_UI_RECOMMENDED) > width;
+            if (recommendationBelow) choiceRowsTotal++;
+        }
     }
 
-    /* Последняя страница: остаток текста, пустая строка и выборы. Остальные — по PAGE_LINES строк. */
+    /* Оставляем рядом с кнопками до четырёх строк последней реплики, даже если
+     * на предыдущей странице случайно поместился бы весь текст. */
     room = AREA_ROWS - 1 - choiceRowsTotal;
     pageCount = 1;
-    if (textLineCount > room) pageCount += (textLineCount - room + PAGE_LINES - 1) / PAGE_LINES;
+    lastPageStart = 0;
+    if (textLineCount > room)
+    {
+        const u8 keep = room < 4 ? room : 4;
+        pageCount += (textLineCount - room + PAGE_LINES - 1) / PAGE_LINES;
+        lastPageStart = (pageCount - 1) * PAGE_LINES;
+        if (lastPageStart > textLineCount - keep) lastPageStart = textLineCount - keep;
+    }
     page = 0;
     cursor = 0;
 }
@@ -262,23 +296,24 @@ static void draw_choice_cursor(void)
 
 static void draw_game(void)
 {
-    const u8 indent = game.depth >= 2 ? 2 : 0;
-    const u8 first = page * PAGE_LINES;
-    const u8 last = page == pageCount - 1 ? textLineCount : first + PAGE_LINES;
+    const u8 first = page == pageCount - 1 ? lastPageStart : page * PAGE_LINES;
+    const u8 last = page == pageCount - 1 ? textLineCount :
+                    page == pageCount - 2 ? lastPageStart : first + PAGE_LINES;
     const u8 skull = ww_string(WW_UI_ICON_DEATH)[0];
+    const u16 storyPal = game.depth >= 3 ? PAL_DANGER : game.depth == 2 ? PAL_SAFE : PAL_TEXT;
     u16 y = TEXT_TOP;
     u8 i;
 
+    ww_draw_art(&game);
     clear_screen(game.depth);
     draw_status();
     draw_string_right(WW_UI_STATUS_HINT, STATUS_ROW, PAL_ACCENT);
 
-    for (i = first; i < last && i < textLineCount; i++, y++)
+    for (i = first; i < last; i++, y++)
     {
         const u8* line = game.text + textLines[i].start;
-        const u16 pal = textLines[i].length > 0 && line[0] == skull ? PAL_DANGER : PAL_TEXT;
-        if (indent) VDP_setTileMapXY(BG_A, glyph_tile(ww_string(WW_UI_PROMPT)[0], PAL_TEXT), LEFT, y);
-        draw_codes(line, textLines[i].length, LEFT + indent, y, pal);
+        const u16 pal = textLines[i].length > 0 && line[0] == skull ? PAL_DANGER : storyPal;
+        draw_codes(line, textLines[i].length, LEFT, y, pal);
     }
 
     if (page < pageCount - 1)
@@ -292,16 +327,20 @@ static void draw_game(void)
     {
         const WWChoice* choice = &game.choices[i];
         const u8* text = ww_string(choice->text);
-        const u16 pal = choice->insight ? PAL_INSIGHT : PAL_TEXT;
+        const u16 pal = choice->outcome == WW_FATAL ? PAL_DANGER : choice->outcome == WW_SAFE ? PAL_SAFE : PAL_TEXT;
         const u16 x = choice->insight ? CHOICE_INSIGHT_TEXT_X : CHOICE_TEXT_X;
         u8 line;
 
         choiceRow[i] = y;
-        if (choice->insight) draw_icon(WW_UI_ICON_INSIGHT, CHOICE_TEXT_X, y, PAL_INSIGHT);
+        /* Между курсором и подписью свободен один тайл, в том числе у озарений. */
+        if (choice->outcome == WW_FATAL) draw_icon(WW_UI_ICON_DANGER, CHOICE_MARK_X, y, PAL_DANGER);
+        if (choice->insight) draw_icon(WW_UI_ICON_INSIGHT, CHOICE_TEXT_X, y, PAL_ACCENT);
         for (line = 0; line < choiceLineCount[i]; line++, y++)
         {
             draw_codes(text + choiceLines[i][line].start, choiceLines[i][line].length, x, y, pal);
         }
+        if (choice->recommended)
+            draw_string_right(WW_UI_RECOMMENDED, recommendationBelow ? y : y - 1, PAL_SAFE);
     }
     draw_choice_cursor();
 }
@@ -406,7 +445,7 @@ static void draw_collection(void)
         {
             const bool open = ww_has_ending(&game, item);
             draw_icon(WW_UI_ICON_ENDING, x, y, PAL_ACCENT);
-            draw_string(open ? ww_endings[item].title : WW_UI_LOCKED, x + 2, y, open ? PAL_INSIGHT : PAL_TEXT);
+            draw_string(open ? ww_endings[item].title : WW_UI_LOCKED, x + 2, y, open ? PAL_SAFE : PAL_TEXT);
             if (item == collectionCursor && open) descIndex = ww_endings[item].desc;
         }
         else
@@ -419,7 +458,7 @@ static void draw_collection(void)
             number[0] = WW_CODE_DIGIT_0 + id / 10;
             number[1] = WW_CODE_DIGIT_0 + id % 10;
             draw_codes(number, 2, x + 2, y, PAL_ACCENT);
-            draw_string(open ? ww_deaths[id].name : WW_UI_LOCKED, x + 5, y, PAL_TEXT);
+            draw_string(ww_deaths[id].name, x + 5, y, open ? PAL_DANGER : PAL_TEXT);
             if (item == collectionCursor && open) descIndex = ww_deaths[id].desc;
         }
     }
@@ -469,7 +508,7 @@ static void show_ending(void)
     state = STATE_ENDING;
     clear_screen(0);
     draw_status();
-    draw_string_center(ending->title, 7, PAL_INSIGHT);
+    draw_string_center(ending->title, 7, PAL_SAFE);
     count = ww_wrap(ww_string(ending->desc), ww_string_length(ending->desc), WW_TEXT_WIDTH, lines, 12);
     for (row = 0; row < count; row++)
     {
@@ -524,9 +563,10 @@ int main(bool hardReset)
     (void) hardReset;
     VDP_setScreenWidth320();
     VDP_loadTileData(ww_font_tiles, FONT_BASE, WW_GLYPH_COUNT, DMA);
-    PAL_setColor(16 + 1, RGB24_TO_VDPCOLOR(0xffdd57));
-    PAL_setColor(32 + 1, RGB24_TO_VDPCOLOR(0xc4a35a));
-    PAL_setColor(48 + 1, RGB24_TO_VDPCOLOR(0xff6633));
+    PAL_setColor(1, RGB24_TO_VDPCOLOR(0xffffff));
+    PAL_setColor(16 + 1, RGB24_TO_VDPCOLOR(0x50ed90));
+    PAL_setColor(32 + 1, RGB24_TO_VDPCOLOR(0xf3c65e));
+    PAL_setColor(48 + 1, RGB24_TO_VDPCOLOR(0xff493d));
     VDP_setBackgroundColor(0);
 
     load_progress();

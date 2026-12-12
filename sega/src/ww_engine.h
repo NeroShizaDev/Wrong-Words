@@ -17,6 +17,10 @@
 #define WW_MUSIC_COMPUTER 1
 #define WW_MUSIC_DEATH 2
 
+#define WW_UNKNOWN 0
+#define WW_SAFE 1
+#define WW_FATAL 2
+
 #define WW_NO_DEATH (-1)
 #define WW_NO_ENDING (-1)
 
@@ -27,6 +31,9 @@ typedef struct
     u8 kind;
     u8 ending;
     u8 insight;
+    u16 learnedId;
+    u8 outcome;
+    bool recommended;
 } WWChoice;
 
 typedef struct
@@ -41,6 +48,7 @@ typedef struct
     u32 memory;
     u8 endings;
     s8 lastDeath;
+    u8 learned[WW_LEARN_BYTES];
 
     /* Текущая жизнь: у каждого слоя игры в игре свои флаги. */
     u16 run[WW_MAX_LAYER_DEPTH + 1];

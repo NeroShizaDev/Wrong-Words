@@ -9,10 +9,14 @@
 
 #include "genesis.h"
 
-int ww_sega_main(bool hardReset);
+/* Тот же переводимый модуль позволяет проверять сохранение и страницы без
+ * добавления отладочных функций в ROM. */
+#define main ww_sega_main
+#include "../src/main.c"
+#undef main
 
 static u32 vram[2048][8];
-static u16 tilemap[28][64];
+static u16 tilemap[2][28][64];
 static u16 cram[64];
 static u8 backgroundIndex;
 static u8 sram[64];
@@ -22,27 +26,30 @@ void VDP_setScreenWidth320(void) {}
 void VDP_setBackgroundColor(u8 value) { backgroundIndex = value; }
 void VDP_clearPlane(VDPPlane plane, bool wait)
 {
-    (void) plane;
     (void) wait;
-    memset(tilemap, 0, sizeof tilemap);
+    memset(tilemap[plane], 0, sizeof tilemap[plane]);
 }
 void VDP_loadTileData(const u32* data, u16 index, u16 num, TransferMethod tm)
 {
     (void) tm;
+    /* В стандартной раскладке SGDK 2.11 карта BG_B начинается с 0xC000.
+     * Перед ней отведено ещё 96 тайлов под системный шрифт. */
+    if (index + num > 0xC000 / 32 - 96) abort();
+    if (index != FONT_BASE && index < FONT_BASE + WW_GLYPH_COUNT) abort();
     memcpy(vram[index], data, (size_t) num * 8 * sizeof(u32));
 }
 void VDP_setTileMapXY(VDPPlane plane, u16 tile, u16 x, u16 y)
 {
-    (void) plane;
-    if (x < 64 && y < 28) tilemap[y][x] = tile;
+    if (x >= 40 || y >= 28 || plane > BG_B) abort();
+    tilemap[plane][y][x] = tile;
 }
 void PAL_setColor(u16 index, u16 value) { cram[index & 63] = value; }
 void JOY_setEventHandler(JoyEventCallback* CB) { joyHandler = CB; }
 void SRAM_enable(void) {}
 void SRAM_enableRO(void) {}
 void SRAM_disable(void) {}
-u8 SRAM_readByte(u32 offset) { return sram[offset & 63]; }
-void SRAM_writeByte(u32 offset, u8 val) { sram[offset & 63] = val; }
+u8 SRAM_readByte(u32 offset) { if (offset >= sizeof sram) abort(); return sram[offset]; }
+void SRAM_writeByte(u32 offset, u8 val) { if (offset >= sizeof sram) abort(); sram[offset] = val; }
 
 static void vdp_rgb(u16 color, u8* rgb)
 {
@@ -62,12 +69,22 @@ static void snapshot(const char* name)
     {
         for (x = 0; x < 320; x++)
         {
-            const u16 tile = tilemap[y / 8][x / 8];
-            const u16 index = tile & 0x7FF;
-            const u16 pal = (tile >> 13) & 3;
-            const u32 row = vram[index][y % 8];
-            const u8 color = (u8) ((row >> ((7 - x % 8) * 4)) & 0xF);
-            vdp_rgb(color ? cram[pal * 16 + color] : cram[backgroundIndex], pixels[y][x]);
+            u8 plane;
+            u16 colorIndex = backgroundIndex;
+            for (plane = BG_A; plane <= BG_B; plane++)
+            {
+                const u16 tile = tilemap[plane][y / 8][x / 8];
+                const u16 index = tile & 0x7FF;
+                const u16 pal = (tile >> 13) & 3;
+                const u32 row = vram[index][y % 8];
+                const u8 color = (u8) ((row >> ((7 - x % 8) * 4)) & 0xF);
+                if (color)
+                {
+                    colorIndex = pal * 16 + color;
+                    break;
+                }
+            }
+            vdp_rgb(cram[colorIndex], pixels[y][x]);
         }
     }
 
@@ -84,65 +101,157 @@ static void snapshot(const char* name)
     printf("Снимок: %s\n", path);
 }
 
-/* Сценарий: кнопки по одной за кадр; строка с '!' — снимок экрана. Курсор на каждом экране начинается сверху. */
+/* Выбираем команды по подписи, так как изученные действия меняют порядок.
+ * ! — снимок текущей страницы, ? — снимок страницы с вариантами действий. */
 static const char* const script[] = {
-    "!01-title",
-    "A", "!02-intro",
-    "D", "D", "A", "!03-room",
-    "A", "!04-sticker",
-    "A", "!05-computer",
-    "A", "!06-mimic-death",
-    "A", "D", "D", "A", "D", "A", "A", "!07-pc",
-    "A", "!08-layer-1",
-    "A", "!09-layer-2",
-    "A", "!10-layer-3",
-    "A", "!11-nested-death",
-    "S", "!12-collection", "B",
-    /* Кактус не виноват: испуг, курьер, извинение, полив, зелёный коридор. */
-    "A", "D", "D", "A", "D", "D", "D", "D", "A", "A",
-    "A", "D", "D", "A", "D", "D", "D", "D", "D", "D", "A", "A",
-    "A", "D", "D", "A", "D", "D", "D", "D", "A", "!13-cactus-insight",
-    "D", "A", "D", "D", "D", "D", "A", "D", "A", "!14-watered",
-    "D", "D", "D", "D", "D", "A", "D", "A", "A", "!15-green-corridor",
-    "A", "!16-ending",
+    "!01-title", "A", "!02-intro", "?02-choices",
+    "Осторожно встать", "?03-room",
+    "Прочитать стикер", "?04-sticker",
+    "Подойти к компьютеру", "?05-computer",
+    "Отойти от стола", "?05-room-return", "Подойти к компьютеру",
+    "Сесть на стул", "!06-mimic-death",
+    "Открыть глаза", "?06-memory", "Осторожно встать", "Подойти к компьютеру", "Сесть на стул", "?07-pc",
+    "Запустить демо", "?08-layer-1",
+    "Запустить игру на компьютере", "?09-layer-2",
+    "Запустить игру на компьютере", "?10-layer-3",
+    "Запустить игру на компьютере", "!11-nested-death",
+    "S", "D", "D", "!12-collection", "B",
+    "Открыть глаза", "Осторожно встать", "Открыть шкаф", "?12-wardrobe",
+    "Надеть халат", "?12-robe", "Отойти от шкафа", "Заняться чайником", "?12-kettle",
+    "Наклониться над чайником", "Открыть глаза", "Осторожно встать", "Заняться чайником",
+    "отойти на три шага", "?12-tea", "Выпить чай", "Открыть глаза", "Осторожно встать",
+    "Заняться чайником", "отойти на три шага", "?12-learned-tea", "Взять кружку", "?12-cup",
+    "Заняться чайником", "Поставить кружку", "?12-reviewed-tea", "Взять кружку",
+    "Подойти к компьютеру", "?12-desk", "Плеснуть на стул", "?12-stool",
+    "Отойти от стола", "?12-room-stool", "Подойти к кактусу", "Потрогать кактус",
+    "Открыть глаза", "Осторожно встать", "Подойти к двери", "Открыть курьеру",
+    "Открыть глаза", "Осторожно встать", "Подойти к кактусу", "?13-cactus-insight",
+    "Протянуть ладонь", "?13-cactus-taken", "Заняться чайником", "пока кактус сторожит", "?14-watered",
+    "Подойти к двери", "Сделать вид", "довериться кактусу", "?15-green-corridor",
+    "Выйти во двор", "!16-ending", "B", "!17-reset",
     NULL,
 };
 
 static int step = 0;
+
+/* Сравниваем со строкой выбора до вывода на экран, без переноса слов на границе тайлов. */
+static u8 find_choice(const char* label)
+{
+    char buffer[512];
+    u8 i;
+    for (i = 0; i < game.choiceCount; i++)
+    {
+        const u8* text = ww_string(game.choices[i].text);
+        size_t used = 0;
+        while (*text)
+        {
+            const char* glyph = ww_glyph_utf8[*text++];
+            const size_t size = strlen(glyph);
+            if (used + size >= sizeof buffer) abort();
+            memcpy(buffer + used, glyph, size);
+            used += size;
+        }
+        buffer[used] = 0;
+        if (strstr(buffer, label)) return i;
+    }
+    fprintf(stderr, "Нет действия «%s», шаг %d, сцена %u\n", label, step, game.scene);
+    exit(1);
+}
+
+static void check_storage(void)
+{
+    /* Загружаем запись старой версии с открытой смертью №0 и одной концовкой. */
+    const u8 old[10] = {'W', 'W', '0', '1', 0x04, 0, 0, 1, 1, 0};
+    u16 i;
+    memcpy(sram, old, sizeof old);
+    load_progress();
+    if (game.memory != 0x04000001 || game.endings != 1 || game.lastDeath != 0) abort();
+    for (i = 0; i < WW_LEARN_BYTES; i++) if (game.learned[i]) abort();
+    game.learned[0] = 0x25;
+    game.learned[WW_LEARN_BYTES - 1] = 0x41;
+    save_progress();
+    ww_load_progress(&game, 0, 0, WW_NO_DEATH);
+    load_progress();
+    if (game.learned[0] != 0x25 || game.learned[WW_LEARN_BYTES - 1] != 0x41) abort();
+    sram[LEARN_START] ^= 1;
+    load_progress();
+    if (game.memory != 0x04000001 || game.endings != 1) abort();
+    for (i = 0; i < WW_LEARN_BYTES; i++) if (game.learned[i]) abort();
+    memset(sram, 0, sizeof sram);
+}
+
+/* Крестик остаётся только у известных смертей. Проверяем цвет подписи и отдельный курсор.
+ * Проверяем каждый кадр, включая перемещения между снимками. */
+static void check_choice_marks(void)
+{
+    u8 i;
+    if (state != STATE_GAME || page != pageCount - 1) return;
+    for (i = 0; i < game.choiceCount; i++)
+    {
+        const WWChoice* choice = &game.choices[i];
+        const u16 row = choiceRow[i];
+        const u16 pointer = i == cursor ? glyph_tile(ww_string(WW_UI_CURSOR)[0], PAL_ACCENT) : 0;
+        const u16 mark = choice->outcome == WW_FATAL ? glyph_tile(ww_string(WW_UI_ICON_DANGER)[0], PAL_DANGER) : 0;
+        const u16 textX = choice->insight ? CHOICE_INSIGHT_TEXT_X : CHOICE_TEXT_X;
+        const u16 pal = choice->outcome == WW_SAFE ? PAL_SAFE : choice->outcome == WW_FATAL ? PAL_DANGER : PAL_TEXT;
+        const u8 first = ww_string(choice->text)[choiceLines[i][0].start];
+        if (tilemap[BG_A][row][textX] != glyph_tile(first, pal)) abort();
+        if (tilemap[BG_A][row][CHOICE_MARK_X] != mark || tilemap[BG_A][row][LEFT] != pointer) abort();
+        if (choice->insight && tilemap[BG_A][row][CHOICE_TEXT_X] != glyph_tile(ww_string(WW_UI_ICON_INSIGHT)[0], PAL_ACCENT)) abort();
+    }
+}
 
 bool SYS_doVBlankProcess(void)
 {
     const char* action = script[step];
     u16 button = 0;
 
+    check_choice_marks();
+
     if (!action)
     {
-        printf("Сценарий снимков закончен.\n");
+        u16 i;
+        if (state != STATE_TITLE) abort();
+        load_progress();
+        if (game.memory || game.endings || game.lastDeath != WW_NO_DEATH) abort();
+        for (i = 0; i < WW_LEARN_BYTES; i++) if (game.learned[i]) abort();
+        printf("Сценарий снимков и проверка SRAM завершены.\n");
         exit(0);
     }
-    step++;
-
-    if (action[0] == '!')
+    if (action[0] == '!' || (action[0] == '?' && page == pageCount - 1))
     {
+        if (action[0] == '?' && state != STATE_GAME) abort();
+        if (!strcmp(action, "!16-ending") && (state != STATE_ENDING || game.wonEnding != 1)) abort();
         snapshot(action + 1);
+        step++;
         return TRUE;
     }
-
-    switch (action[0])
+    if (!action[1])
     {
-        case 'A': button = BUTTON_A; break;
-        case 'B': button = BUTTON_B; break;
-        case 'C': button = BUTTON_C; break;
-        case 'S': button = BUTTON_START; break;
-        case 'U': button = BUTTON_UP; break;
-        case 'D': button = BUTTON_DOWN; break;
-        default: break;
+        switch (action[0])
+        {
+            case 'A': button = BUTTON_A; break;
+            case 'B': button = BUTTON_B; break;
+            case 'S': button = BUTTON_START; break;
+            case 'D': button = BUTTON_DOWN; break;
+            default: abort();
+        }
+        step++;
     }
-    if (joyHandler && button) joyHandler(JOY_1, button, button);
+    else if (state != STATE_GAME) abort();
+    else if (page < pageCount - 1) button = BUTTON_A;
+    else if (cursor != find_choice(action)) button = BUTTON_DOWN;
+    else
+    {
+        button = BUTTON_A;
+        step++;
+    }
+    joyHandler(JOY_1, button, button);
     return TRUE;
 }
 
 int main(void)
 {
+    check_storage();
     return ww_sega_main(TRUE);
 }

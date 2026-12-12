@@ -89,6 +89,165 @@ static void expect_death(const WWGame* game, int id, const char* label)
     CHECK(game->screen == WW_SCREEN_DEATH && game->death == id, message);
 }
 
+static void expect_choice(const WWGame* game, const char* name, u8 outcome, bool recommended)
+{
+    char buffer[512];
+    u8 i;
+    for (i = 0; i < game->choiceCount; i++)
+    {
+        const WWChoice* choice = &game->choices[i];
+        decode_string(choice->text, buffer, sizeof buffer);
+        if (!strstr(buffer, name)) continue;
+        CHECK(choice->outcome == outcome, name);
+        CHECK(choice->recommended == recommended, name);
+        if (recommended) CHECK(i + 1 == game->choiceCount, "подсказка завершает список");
+        return;
+    }
+    CHECK(FALSE, name);
+}
+
+/* Одни и те же действия с новым исходом не должны наследовать вчерашний цвет. */
+static void learning(void)
+{
+    static WWGame game;
+    char text[4096];
+    u8 i;
+
+    ww_load_progress(&game, 0, 0, WW_NO_DEATH);
+    ww_start(&game);
+    screen_text(&game, text, sizeof text);
+    CHECK(strrchr(text, '\n') && !strncmp(strrchr(text, '\n'), "\n> ", 3), "метка у последней реплики");
+    for (i = 0; i < game.choiceCount; i++)
+    {
+        CHECK(game.choices[i].outcome == WW_UNKNOWN, "в начальном меню все варианты белые");
+        CHECK(!game.choices[i].recommended, "подсказка не раскрывает неизвестные действия");
+    }
+
+    /* Старый формат помнит смерти, но ничего не знает о безопасных действиях. */
+    ww_load_progress(&game, WW_MEM_DIED | 1, 0, 0);
+    ww_start(&game);
+    expect_choice(&game, "Резко вскочить", WW_FATAL, FALSE);
+    expect_choice(&game, "Осторожно встать", WW_UNKNOWN, FALSE);
+    expect_choice(&game, "Выбраться из-под", WW_UNKNOWN, FALSE);
+
+    {
+        static const char* const steps[] = {"Осторожно встать", "Подойти к компьютеру", "Сесть на стул", "Открыть глаза", NULL};
+        play(&game, steps);
+        expect_choice(&game, "Осторожно встать", WW_SAFE, TRUE);
+        pick(&game, "Осторожно встать");
+        expect_choice(&game, "Подойти к компьютеру", WW_SAFE, TRUE);
+        pick(&game, "Подойти к компьютеру");
+        /* Уже помним смерть №7, но повторное присаживание изменило исход. */
+        CHECK(ww_has_death(&game, 7), "память о мимике");
+        expect_choice(&game, "Сесть на стул", WW_UNKNOWN, FALSE);
+        pick(&game, "Сесть на стул");
+        CHECK(game.screen == WW_SCREEN_SCENE, "второй раз мимик не съел героя");
+    }
+
+    for (i = 0; i < 2; i++)
+    {
+        u8 depth;
+        for (depth = 0; depth <= WW_MAX_LAYER_DEPTH; depth++)
+        {
+            const char* label = depth ? "Запустить игру на" : "Запустить демо";
+            const u8 result = !i ? WW_UNKNOWN : depth == WW_MAX_LAYER_DEPTH ? WW_FATAL : WW_SAFE;
+            CHECK(game.depth == depth, "слой игры в игре");
+            expect_choice(&game, label, result, FALSE);
+            pick(&game, label);
+        }
+        expect_death(&game, 8, "слишком глубокий запуск");
+        pick(&game, "Открыть глаза");
+        pick(&game, "Осторожно встать");
+        pick(&game, "Подойти к компьютеру");
+        expect_choice(&game, "Сесть на стул", WW_SAFE, TRUE);
+        pick(&game, "Сесть на стул");
+    }
+    pick(&game, "Запустить демо");
+    expect_choice(&game, "Выйти из игры", WW_UNKNOWN, FALSE);
+    pick(&game, "Выйти из игры");
+    pick(&game, "Запустить демо");
+    expect_choice(&game, "Выйти из игры", WW_SAFE, TRUE);
+    pick(&game, "Запустить игру на");
+    expect_choice(&game, "Выйти из игры", WW_UNKNOWN, FALSE);
+    pick(&game, "Выйти из игры");
+    expect_choice(&game, "Выйти из игры", WW_SAFE, TRUE);
+    pick(&game, "Выйти из игры");
+    pick(&game, "Встать из-за стола");
+    for (i = 0; i < 2; i++)
+    {
+        expect_choice(&game, "Стоять столбом", i ? WW_SAFE : WW_UNKNOWN, FALSE);
+        pick(&game, "Стоять столбом");
+        pick(&game, "Пошевелиться");
+        expect_choice(&game, "Стоять столбом", i ? WW_FATAL : WW_UNKNOWN, FALSE);
+        pick(&game, "Стоять столбом");
+        expect_death(&game, 25, "повторное бездействие");
+        pick(&game, "Открыть глаза");
+        pick(&game, "Осторожно встать");
+    }
+    ww_load_progress(&game, 0, 0, WW_NO_DEATH);
+    ww_start(&game);
+    expect_choice(&game, "Осторожно встать", WW_UNKNOWN, FALSE);
+    expect_choice(&game, "Резко вскочить", WW_UNKNOWN, FALSE);
+
+    /* Три действия с одной целью «tea» запоминаются раздельно. */
+    {
+        static const char* const steps[] = {
+            "Осторожно встать", "Заняться чайником", "Наклониться над чайником", "Открыть глаза",
+            "Осторожно встать", "Заняться чайником", "отойти на три шага", "Выпить чай", "Открыть глаза",
+            "Осторожно встать", "Заняться чайником", "отойти на три шага", "Оставить чай", "Заняться чайником", NULL,
+        };
+        play(&game, steps);
+        expect_choice(&game, "Вернуться к кружке", WW_UNKNOWN, FALSE);
+        pick(&game, "Вернуться к кружке");
+        expect_choice(&game, "Выпить чай", WW_FATAL, FALSE);
+        pick(&game, "Взять кружку");
+        pick(&game, "Заняться чайником");
+        expect_choice(&game, "Поставить кружку", WW_UNKNOWN, FALSE);
+        pick(&game, "Поставить кружку");
+        pick(&game, "Взять кружку");
+        pick(&game, "Подойти к компьютеру");
+        pick(&game, "Плеснуть на стул");
+        expect_choice(&game, "Сесть на табуретку", WW_UNKNOWN, FALSE);
+        pick(&game, "Сесть на табуретку");
+        CHECK(game.music == WW_MUSIC_COMPUTER, "герой сел на табуретку");
+    }
+}
+
+/* При одинаковом опыте решают предметы и память о прежних смертях. */
+static void recommendations(void)
+{
+    static WWGame game;
+    ww_load_progress(&game, 0x3FFFFFFFUL, 3, 0);
+    memset(game.learned, 0xff, sizeof game.learned);
+    ww_start(&game);
+    expect_choice(&game, "Полежать ещё", WW_SAFE, FALSE);
+    expect_choice(&game, "Выбраться из-под", WW_SAFE, TRUE);
+    pick(&game, "Осторожно встать");
+    expect_choice(&game, "Подойти к кактусу", WW_SAFE, TRUE);
+    pick(&game, "Подойти к кактусу");
+    expect_choice(&game, "Протянуть ладонь", WW_SAFE, TRUE);
+    pick(&game, "Протянуть ладонь");
+    expect_choice(&game, "Заняться чайником", WW_SAFE, TRUE);
+    pick(&game, "Заняться чайником");
+    expect_choice(&game, "пока кактус сторожит", WW_SAFE, TRUE);
+    pick(&game, "пока кактус сторожит");
+    expect_choice(&game, "Подойти к двери", WW_SAFE, TRUE);
+    pick(&game, "Подойти к двери");
+    expect_choice(&game, "Сделать вид", WW_SAFE, TRUE);
+    pick(&game, "Сделать вид");
+    expect_choice(&game, "довериться кактусу", WW_SAFE, TRUE);
+    pick(&game, "довериться кактусу");
+    expect_choice(&game, "Выйти во двор", WW_SAFE, FALSE);
+
+    ww_start(&game);
+    pick(&game, "Выбраться из-под");
+    expect_choice(&game, "Подойти к компьютеру", WW_SAFE, TRUE);
+    pick(&game, "Подойти к компьютеру");
+    expect_choice(&game, "нырнуть за шкаф", WW_SAFE, TRUE);
+    pick(&game, "нырнуть за шкаф");
+    expect_choice(&game, "Выехать в дверь", WW_SAFE, TRUE);
+}
+
 static void scripted(void)
 {
     static WWGame game;
@@ -203,6 +362,28 @@ static int bit_count(u32 value)
     return count;
 }
 
+static void check_layout(const WWGame* game)
+{
+    WWLine lines[4];
+    u8 rows = 0;
+    u8 i;
+    for (i = 0; i < game->choiceCount; i++)
+    {
+        const WWChoice* choice = &game->choices[i];
+        const u8 width = WW_TEXT_WIDTH - (choice->insight ? 4 : 2);
+        const u8 count = ww_wrap(ww_string(choice->text), ww_string_length(choice->text), width, lines, 4);
+        CHECK(count >= 1 && count <= 2, "высота кнопки");
+        rows += count;
+        if (choice->recommended)
+        {
+            CHECK(game->choiceCount > 1 && i + 1 == game->choiceCount, "ровно одна последняя рекомендация");
+            CHECK(choice->outcome == WW_SAFE && choice->target != WW_SCENE_IDLE && choice->kind != WW_KIND_LAUNCH, "рекомендован изученный безопасный выбор");
+            if (lines[count - 1].length + 2 + ww_string_length(WW_UI_RECOMMENDED) > width) rows++;
+        }
+    }
+    CHECK(rows <= 15, "рядом с кнопками не осталось места для реплики");
+}
+
 /* Случайное блуждание: ни буфер текста, ни список выборов не должны переполняться. */
 static void random_walk(void)
 {
@@ -240,7 +421,14 @@ static void random_walk(void)
         }
 
         seed = seed * 1103515245u + 12345u;
-        ww_choose(&game, (u8) ((seed >> 16) % game.choiceCount));
+        check_layout(&game);
+        {
+            const u8 index = (u8) ((seed >> 16) % game.choiceCount);
+            const u8 outcome = game.choices[index].outcome;
+            ww_choose(&game, index);
+            CHECK(outcome != WW_SAFE || game.screen != WW_SCREEN_DEATH, "зелёная кнопка привела к смерти");
+            CHECK(outcome != WW_FATAL || game.screen == WW_SCREEN_DEATH, "красная кнопка оказалась безопасной");
+        }
         if (failures > 20) break;
     }
 
@@ -266,6 +454,8 @@ static void choice_widths(void)
 
 int main(void)
 {
+    learning();
+    recommendations();
     scripted();
     choice_widths();
     random_walk();

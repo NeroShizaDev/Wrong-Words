@@ -2,6 +2,7 @@
 //   sega/src/story_data.h, sega/src/story_data.c — сцены, условия, выборы и строки;
 //   sega/src/font_data.c — тайлы шрифта 8×8 только для символов, которые есть в тексте.
 // Запуск: node sega/tools/export-story.mjs (Node 22.18+). С флагом --check только проверяет, что файлы актуальны.
+import { createHash } from "node:crypto";
 import { readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -66,10 +67,12 @@ const UI = {
   ICON_DEATH: "💀",
   ICON_ENDING: "🌅",
   ICON_INSIGHT: "⚡",
+  ICON_DANGER: "✕",
   CURSOR: "▶",
   PROMPT: ">",
   QUOTE_OPEN: "«",
   QUOTE_CLOSE: "»",
+  RECOMMENDED: "Рекомендуется",
 };
 
 // Порча текста в игре внутри игры — как corruptText() в src/App.tsx.
@@ -150,6 +153,30 @@ cond(undefined); // 0 — «всегда».
 const ACTION = { goto: 0, launch: 1, exit: 2, win: 3 };
 const endingIds = Object.keys(ENDINGS);
 const sceneNumber = new Map(sceneIds.map((id, index) => [id, index]));
+// Один и тот же вариант действия может быть доступен из нескольких сцен.
+// Храним опыт отдельно для разных целей, подписей и глубин игры в игре.
+const learnedKeys = new Map();
+let learnedCount = 0;
+function learnedBase(choice) {
+  const key = `${choice.to ?? choice.action}:${choice.text}`;
+  if (!learnedKeys.has(key)) {
+    learnedKeys.set(key, learnedCount);
+    learnedCount += MAX_LAYER_DEPTH + 1;
+  }
+  return learnedKeys.get(key);
+}
+const idleBase = learnedBase({ text: IDLE_CHOICE_TEXT, to: IDLE_SCENE });
+
+// Как в src/choiceHints.ts. Условия по предметам и памяти применяет ww_engine.c.
+function priority(choice) {
+  if (choice.action === "win" || choice.to === "escape" || choice.to === "escape_cactus") return 100;
+  if (choice.action === "exit") return 90;
+  if (choice.action === "launch" || choice.to === IDLE_SCENE || choice.to?.startsWith("lie_")) return 0;
+  if (["tame", "water_cactus", "courier_gone"].includes(choice.to)) return 70;
+  if (isInsight(choice)) return 60;
+  if (choice.to === "room" || choice.to === "pc") return 10;
+  return 30;
+}
 const sceneRows = [];
 const variantRows = [];
 const noteRows = [];
@@ -178,6 +205,8 @@ for (const id of sceneIds) {
         ACTION[choice.action ?? "goto"],
         choice.ending ? endingIds.indexOf(choice.ending) : 0,
         isInsight(choice) ? 1 : 0,
+        learnedBase(choice),
+        priority(choice),
       ]);
     }
     const flags = (variant.idle !== false ? 1 : 0) | (variant.showGraphics ? 2 : 0) | (variant.music === "computer" ? 4 : 0);
@@ -202,6 +231,8 @@ for (const id of sceneIds) {
   }
 }
 
+// При изменении порядка ключей SRAM не должна перекрашивать чужие действия.
+const learnedSchema = createHash("sha256").update(JSON.stringify([...learnedKeys])).digest().readUInt32BE();
 const deathRows = deathIds.map((id) => [str(DEATHS[id].name), str(DEATHS[id].desc)]);
 const endingRows = endingIds.map((id) => [str(ENDINGS[id].title), str(ENDINGS[id].desc)]);
 
@@ -265,11 +296,15 @@ const h = [
   `#define WW_SCENE_NESTED_EXIT ${sceneNumber.get(NESTED_EXIT_SCENE)}`,
   `#define WW_SCENE_TOO_DEEP ${sceneNumber.get(TOO_DEEP_SCENE)}`,
   `#define WW_SCENE_IDLE ${sceneNumber.get(IDLE_SCENE)}`,
+  ...["door", "kettle", "computer", "cactus"].map((id) => `#define WW_SCENE_${cIdent(id)} ${sceneNumber.get(id)}`),
   "",
   `#define WW_MEM_DIED ${hex32(1 << memoryBit.get(DIED_FLAG))}`,
   ...[...memoryBit].filter(([key]) => typeof key === "string").map(([key, bit]) => `/* память "${key}" — бит ${bit} */`),
-  ...[...runBit].map(([flag, bit]) => `/* флаг жизни "${flag}" — бит ${bit} */`),
+  ...[...runBit].map(([flag, bit]) => `#define WW_RUN_${cIdent(flag)} 0x${(1 << bit).toString(16).toUpperCase()}`),
   "",
+  `#define WW_LEARN_BYTES ${Math.ceil(learnedCount / 8)}`,
+  `#define WW_LEARN_SCHEMA ${hex32(learnedSchema)}UL`,
+  `#define WW_LEARN_IDLE ${idleBase}`,
   `#define WW_STR_IDLE ${idleText}`,
   ...Object.entries(uiIndex).map(([key, index]) => `#define WW_UI_${key} ${index}`),
   "",
@@ -288,7 +323,7 @@ const h = [
   "extern const WWEndingDef ww_endings[];",
   "extern const u8 ww_corrupt[];",
   "extern const u32 ww_font_tiles[];",
-  "#ifdef WW_HOST",
+  "#if defined(WW_HOST) || defined(WW_SGDK_STUB_H)",
   "extern const char* const ww_glyph_utf8[];",
   "#endif",
   "",
@@ -324,7 +359,7 @@ const c = [
   "};",
   "",
   "const WWChoiceDef ww_choices[] = {",
-  ...choiceRows.map(([text, cnd, target, action, ending, insight]) => `    { ${text}, ${cnd}, ${target}, ${action}, ${ending}, ${insight} },`),
+  ...choiceRows.map((row) => `    { ${row.join(", ")} },`),
   "};",
   "",
   "const WWDeathDef ww_deaths[] = {",
@@ -339,7 +374,7 @@ const c = [
   ...chunk(corruptMap, 16).map((row) => `    ${row.join(", ")},`),
   "};",
   "",
-  "#ifdef WW_HOST",
+  "#if defined(WW_HOST) || defined(WW_SGDK_STUB_H)",
   "const char* const ww_glyph_utf8[] = {",
   '    "", "\\n", "{lastDeath}",',
   ...glyphs.map((char) => `    ${cBytes([...Buffer.from(char, "utf8")])}, /* ${cIdent(char.codePointAt(0).toString(16))} */`),

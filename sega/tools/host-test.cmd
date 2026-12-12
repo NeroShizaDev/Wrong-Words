@@ -3,7 +3,7 @@ rem Нативная проверка движка Mega Drive через MSVC (V
 setlocal
 set "ROOT=%~dp0.."
 set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
-for /f "tokens=*" %%i in ('call "%VSWHERE%" -latest -products * -property installationPath') do set "VS=%%i"
+for /f "tokens=*" %%i in ('call "%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 -property installationPath') do set "VS=%%i"
 if not defined VS (
   echo Visual Studio Build Tools не найдены.
   exit /b 1

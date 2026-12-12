@@ -6,15 +6,15 @@
 #include "ww_data.h"
 
 #define WW_TEXT_WIDTH 38
-#define WW_MAX_TEXT 746
-#define WW_MAX_CHOICES 9
+#define WW_MAX_TEXT 932
+#define WW_MAX_CHOICES 11
 #define WW_MAX_LAYER_DEPTH 3
 #define WW_SCENE_COUNT 62
-#define WW_CHOICE_DEF_COUNT 221
+#define WW_CHOICE_DEF_COUNT 240
 #define WW_DEATH_COUNT 26
 #define WW_ENDING_COUNT 2
-#define WW_GLYPH_COUNT 135
-#define WW_CODE_COUNT 138
+#define WW_GLYPH_COUNT 136
+#define WW_CODE_COUNT 139
 
 #define WW_SCENE_START 0
 #define WW_SCENE_RESPAWN 1
@@ -22,25 +22,33 @@
 #define WW_SCENE_NESTED_EXIT 31
 #define WW_SCENE_TOO_DEEP 33
 #define WW_SCENE_IDLE 13
+#define WW_SCENE_DOOR 54
+#define WW_SCENE_KETTLE 47
+#define WW_SCENE_COMPUTER 16
+#define WW_SCENE_CACTUS 43
 
 #define WW_MEM_DIED 0x04000000
 /* память "died" — бит 26 */
 /* память "know_book" — бит 27 */
 /* память "know_mimic" — бит 28 */
 /* память "woke_before" — бит 29 */
-/* флаг жизни "book_read" — бит 0 */
-/* флаг жизни "cactus_watered" — бит 1 */
-/* флаг жизни "chair_stool" — бит 2 */
-/* флаг жизни "courier_gone" — бит 3 */
-/* флаг жизни "has_blanket" — бит 4 */
-/* флаг жизни "has_cactus" — бит 5 */
-/* флаг жизни "has_robe" — бит 6 */
-/* флаг жизни "has_tea" — бит 7 */
-/* флаг жизни "idle_warned" — бит 8 */
-/* флаг жизни "sticker_read" — бит 9 */
-/* флаг жизни "tamed" — бит 10 */
+#define WW_RUN_BOOK_READ 0x1
+#define WW_RUN_CACTUS_WATERED 0x2
+#define WW_RUN_CHAIR_STOOL 0x4
+#define WW_RUN_COURIER_GONE 0x8
+#define WW_RUN_HAS_BLANKET 0x10
+#define WW_RUN_HAS_CACTUS 0x20
+#define WW_RUN_HAS_ROBE 0x40
+#define WW_RUN_HAS_TEA 0x80
+#define WW_RUN_IDLE_WARNED 0x100
+#define WW_RUN_STICKER_READ 0x200
+#define WW_RUN_TAMED 0x400
+#define WW_RUN_TEA_READY 0x800
 
-#define WW_STR_IDLE 34
+#define WW_LEARN_BYTES 40
+#define WW_LEARN_SCHEMA 0xC4B04ADEUL
+#define WW_LEARN_IDLE 0
+#define WW_STR_IDLE 36
 #define WW_UI_TITLE 0
 #define WW_UI_EYEBROW 1
 #define WW_UI_SUBTITLE_1 2
@@ -72,10 +80,12 @@
 #define WW_UI_ICON_DEATH 27
 #define WW_UI_ICON_ENDING 28
 #define WW_UI_ICON_INSIGHT 29
-#define WW_UI_CURSOR 30
-#define WW_UI_PROMPT 31
-#define WW_UI_QUOTE_OPEN 32
-#define WW_UI_QUOTE_CLOSE 33
+#define WW_UI_ICON_DANGER 30
+#define WW_UI_CURSOR 31
+#define WW_UI_PROMPT 32
+#define WW_UI_QUOTE_OPEN 33
+#define WW_UI_QUOTE_CLOSE 34
+#define WW_UI_RECOMMENDED 35
 
 #define WW_CODE_SPACE 3
 #define WW_CODE_UNDERSCORE 39
@@ -92,7 +102,7 @@ extern const WWDeathDef ww_deaths[];
 extern const WWEndingDef ww_endings[];
 extern const u8 ww_corrupt[];
 extern const u32 ww_font_tiles[];
-#ifdef WW_HOST
+#if defined(WW_HOST) || defined(WW_SGDK_STUB_H)
 extern const char* const ww_glyph_utf8[];
 #endif
 
