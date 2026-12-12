@@ -32,9 +32,8 @@ jobs:
       - name: Install dependencies
         env:
           ELECTRON_SKIP_BINARY_DOWNLOAD: '1' # Electron нужен только для PC-сборки
-        run: |
-          npm ci || npm install
-          npm install @capacitor/core @capacitor/cli @capacitor/android --save-dev
+        # Версии Capacitor из package-lock.json совместимы с minSdk 22.
+        run: npm ci
 
       - name: Build Web Application (React/Vite)
         run: |
@@ -44,11 +43,17 @@ jobs:
       - name: Initialize Capacitor Android
         run: |
           if [ ! -d "android" ]; then
-            npx cap add android
+            npx --no-install cap add android
           fi
 
       - name: Sync Web Assets to Native Android
-        run: npx cap sync android
+        run: npx --no-install cap sync android
+
+      - name: Проверить название игры на ярлыке и в окне
+        run: |
+          strings=android/app/src/main/res/values/strings.xml
+          grep -Fq '<string name="app_name">Неверные слова (Wrong Words)</string>' "$strings"
+          grep -Fq '<string name="title_activity_main">Неверные слова (Wrong Words)</string>' "$strings"
 
       - name: Upgrade Gradle Wrapper to 8.5
         run: |

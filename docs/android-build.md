@@ -25,9 +25,9 @@ Workflow: `.github/workflows/android-debug-apk.yml`. Запускается пр
 
 Что делает workflow:
 
-1. Node.js 20, `npm ci` (Electron не скачивается — он нужен только PC-версии).
+1. Node.js 20 и `npm ci`. Версии Capacitor берутся из `package-lock.json`, чтобы сохранить поддержку Android API 22.
 2. `npm run build` — сборка Vite в `dist/`.
-3. `npx cap add android`, если папки `android/` нет, затем `npx cap sync android`.
+3. `npx cap add android`, если папки `android/` нет, затем `npx cap sync android` и проверка названия на ярлыке и в окне.
 4. Gradle wrapper 8.5, Android SDK 35, исключение дублирующихся модулей Kotlin.
 5. JDK 21 и `./gradlew assembleDebug`.
 6. Загрузка `android/app/build/outputs/apk/debug/app-debug.apk` как артефакта.
@@ -56,7 +56,7 @@ adb install -r app-debug.apk
 Нужны JDK 21 и Android SDK. Локально загрузка `@capacitor/android` может падать с `403 Forbidden` за прокси — тогда используйте GitHub Actions.
 
 ```bash
-npm install
+npm ci
 npm run build
 npx cap add android
 npx cap sync android
