@@ -43,9 +43,7 @@ typedef struct
     u16 target;
     u8 action;
     u8 ending;
-    u8 insight;
     u16 learnedBase;
-    u8 priority;
     u16 preferCond; /* 0 — обычный выбор, иначе условие продолжения цепочки */
 } WWChoiceDef;
 

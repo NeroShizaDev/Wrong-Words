@@ -21,7 +21,6 @@ import {
   SCENES,
   START_SCENE,
   TOO_DEEP_SCENE,
-  isInsight,
   lastDeathLabel,
   sceneVariants,
 } from "../../src/story.ts";
@@ -168,16 +167,6 @@ function learnedBase(choice) {
 }
 const idleBase = learnedBase({ text: IDLE_CHOICE_TEXT, to: IDLE_SCENE });
 
-// Как в src/choiceHints.ts. Условия по предметам и памяти применяет ww_engine.c.
-function priority(choice) {
-  if (choice.action === "win" || choice.to === "escape" || choice.to === "escape_cactus") return 100;
-  if (choice.action === "exit") return 90;
-  if (choice.action === "launch" || choice.to === IDLE_SCENE || choice.to?.startsWith("lie_")) return 0;
-  if (["tame", "water_cactus", "courier_gone"].includes(choice.to)) return 70;
-  if (isInsight(choice)) return 60;
-  if (choice.to === "room" || choice.to === "pc") return 10;
-  return 30;
-}
 const sceneRows = [];
 const variantRows = [];
 const noteRows = [];
@@ -205,9 +194,7 @@ for (const id of sceneIds) {
         choice.to ? sceneNumber.get(choice.to) : 0xffff,
         ACTION[choice.action ?? "goto"],
         choice.ending ? endingIds.indexOf(choice.ending) : 0,
-        isInsight(choice) ? 1 : 0,
         learnedBase(choice),
-        priority(choice),
         cond(choice.preferIf),
       ]);
     }
@@ -298,7 +285,6 @@ const h = [
   `#define WW_SCENE_NESTED_EXIT ${sceneNumber.get(NESTED_EXIT_SCENE)}`,
   `#define WW_SCENE_TOO_DEEP ${sceneNumber.get(TOO_DEEP_SCENE)}`,
   `#define WW_SCENE_IDLE ${sceneNumber.get(IDLE_SCENE)}`,
-  ...["door", "kettle", "computer", "cactus"].map((id) => `#define WW_SCENE_${cIdent(id)} ${sceneNumber.get(id)}`),
   "",
   `#define WW_MEM_DIED ${hex32(1 << memoryBit.get(DIED_FLAG))}`,
   ...[...memoryBit].filter(([key]) => typeof key === "string").map(([key, bit]) => `/* память "${key}" — бит ${bit} */`),

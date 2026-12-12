@@ -22,10 +22,6 @@
 #define WW_SCENE_NESTED_EXIT 31
 #define WW_SCENE_TOO_DEEP 33
 #define WW_SCENE_IDLE 13
-#define WW_SCENE_DOOR 54
-#define WW_SCENE_KETTLE 47
-#define WW_SCENE_COMPUTER 16
-#define WW_SCENE_CACTUS 43
 
 #define WW_MEM_DIED 0x04000000
 /* память "died" — бит 26 */

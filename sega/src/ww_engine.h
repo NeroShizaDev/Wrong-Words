@@ -27,7 +27,7 @@ typedef struct
     u16 target;
     u8 kind;
     u8 ending;
-    u8 insight;
+    bool continuesPath;
     u16 learnedId;
     u8 outcome;
     bool recommended;

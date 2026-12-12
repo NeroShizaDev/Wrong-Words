@@ -396,7 +396,7 @@ static void draw_game(void)
             draw_codes(text + choiceLines[i][line].start, choiceLines[i][line].length, CHOICE_TEXT_X, y, pal);
         }
         if (choice->recommended)
-            draw_string_right(WW_UI_RECOMMENDED, recommendationBelow ? y : y - 1, PAL_SAFE);
+            draw_string_right(WW_UI_RECOMMENDED, recommendationBelow ? y : y - 1, PAL_TEXT);
     }
     draw_choice_cursor();
 }

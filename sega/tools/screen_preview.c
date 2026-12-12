@@ -270,6 +270,16 @@ static void check_choice_text(void)
         const u8* text = ww_string(choice->text);
         const u16 pal = choice->outcome == WW_SAFE ? PAL_SAFE : choice->outcome == WW_FATAL ? PAL_DANGER : PAL_TEXT;
         u8 line;
+        if (choice->recommended)
+        {
+            const u8* label = ww_string(WW_UI_RECOMMENDED);
+            const u16 len = ww_string_length(WW_UI_RECOMMENDED);
+            const u16 row = choiceRow[i] + choiceLineCount[i] - 1 + (recommendationBelow ? 1 : 0);
+            u16 x;
+            if (choice->outcome != WW_UNKNOWN || i + 1 != game.choiceCount || row > BOTTOM_ROW) abort();
+            for (x = 0; x < len; x++)
+                if (tilemap[BG_A][row][SCREEN_COLS - LEFT - len + x] != glyph_tile(label[x], PAL_TEXT)) abort();
+        }
         for (line = 0; line < choiceLineCount[i]; line++)
         {
             const WWLine* part = &choiceLines[i][line];

@@ -99,8 +99,8 @@ static void corrupt(WWGame* game, u16 from)
 
 #define NO_LEARNING 0xFFFF
 
-static const WWChoiceDef wakeChoice = {WW_UI_WAKE, 0, WW_SCENE_RESPAWN, WW_KIND_WAKE, 0, 0, NO_LEARNING, 0, 0};
-static const WWChoiceDef idleChoice = {WW_STR_IDLE, 0, WW_SCENE_IDLE, WW_KIND_GOTO, 0, 0, WW_LEARN_IDLE, 0, 0};
+static const WWChoiceDef wakeChoice = {WW_UI_WAKE, 0, WW_SCENE_RESPAWN, WW_KIND_WAKE, 0, NO_LEARNING, 0};
+static const WWChoiceDef idleChoice = {WW_STR_IDLE, 0, WW_SCENE_IDLE, WW_KIND_GOTO, 0, WW_LEARN_IDLE, 0};
 
 static bool learned(const WWGame* game, u16 id)
 {
@@ -118,20 +118,20 @@ static void remember_safe(WWGame* game, u16 id)
 /* Разрешаем цель с флагами того слоя, в который попадёт игрок.
  * Цвет смерти берём из коллекции, в том числе из сохранений версии 0.2.
  * Для ещё не встречавшейся смерти белый цвет не выдаёт исход. */
-static u8 add_choice(WWGame* game, const WWChoiceDef* def)
+static void add_choice(WWGame* game, const WWChoiceDef* def)
 {
     WWChoice* choice;
     const WWVariantDef* next;
     u8 depth = game->depth;
     u16 run = game->run[depth];
 
-    if (game->choiceCount >= WW_MAX_CHOICES) return 0;
+    if (game->choiceCount >= WW_MAX_CHOICES) return;
     choice = &game->choices[game->choiceCount++];
     choice->text = def->text;
     choice->target = def->target;
     choice->kind = def->action;
     choice->ending = def->ending;
-    choice->insight = def->insight;
+    choice->continuesPath = def->preferCond && condition_ok(game, def->preferCond, depth, run);
     choice->learnedId = def->learnedBase + depth;
     choice->outcome = WW_UNKNOWN;
     choice->recommended = FALSE;
@@ -139,11 +139,10 @@ static u8 add_choice(WWGame* game, const WWChoiceDef* def)
     switch (choice->kind)
     {
         case WW_KIND_WAKE:
-            return 0;
+            return;
         case WW_KIND_WIN:
-            if (!learned(game, choice->learnedId)) return 0;
-            choice->outcome = WW_SAFE;
-            return def->priority;
+            if (learned(game, choice->learnedId)) choice->outcome = WW_SAFE;
+            return;
         case WW_KIND_LAUNCH:
             if (depth >= WW_MAX_LAYER_DEPTH)
                 choice->target = WW_SCENE_TOO_DEEP;
@@ -165,31 +164,40 @@ static u8 add_choice(WWGame* game, const WWChoiceDef* def)
     if (next->death >= 0)
     {
         if (ww_has_death(game, (u8) next->death)) choice->outcome = WW_FATAL;
-        return 0;
     }
-    if (!learned(game, choice->learnedId)) return 0;
-    choice->outcome = WW_SAFE;
-    /* Динамическая часть priority() из src/choiceHints.ts. */
-    if (def->target == WW_SCENE_DOOR && (run & WW_RUN_TAMED)) return 85;
-    if (def->target == WW_SCENE_COMPUTER && (run & WW_RUN_HAS_BLANKET) && ww_has_death(game, 23)) return 80;
-    if (def->target == WW_SCENE_CACTUS && ww_has_death(game, 20)) return 75;
-    return def->priority;
+    else if (learned(game, choice->learnedId)) choice->outcome = WW_SAFE;
 }
 
-/* Переносим единственную подсказку вниз, остальные кнопки остаются в прежнем порядке. */
-static void recommend(WWGame* game, u8 index)
+/* Как в visibleChoices: из белых пунктов предпочитаем продолжение цепочки.
+ * При равном приоритете сохраняем порядок сценария, не раскрывая исход. */
+static void recommend(WWGame* game)
 {
-    WWChoice selected = game->choices[index];
-    u8 last = game->choiceCount - 1;
+    u8 index = game->choiceCount;
+    u8 i;
+    WWChoice selected;
 
-    if (!last || selected.outcome != WW_SAFE) return;
-    while (index < last)
+    if (game->choiceCount < 2) return;
+    for (i = 0; i < game->choiceCount; i++)
+    {
+        const WWChoice* choice = &game->choices[i];
+        if (choice->outcome != WW_UNKNOWN) continue;
+        if (index == game->choiceCount) index = i;
+        if (choice->continuesPath)
+        {
+            index = i;
+            break;
+        }
+    }
+    if (index == game->choiceCount) return;
+
+    selected = game->choices[index];
+    while (index + 1 < game->choiceCount)
     {
         game->choices[index] = game->choices[index + 1];
         index++;
     }
     selected.recommended = TRUE;
-    game->choices[last] = selected;
+    game->choices[index] = selected;
 }
 
 /* Отмечаем последнюю логическую строку сцены, до автоматического переноса слов.
@@ -254,9 +262,6 @@ static void die(WWGame* game, u8 id)
 static void enter(WWGame* game, u16 scene, u16 learnedId)
 {
     const WWVariantDef* variant = resolve_scene(game, scene, game->depth, game->run[game->depth]);
-    u8 bestIndex = 0;
-    u8 bestPriority = 0;
-    bool following = FALSE;
     u16 textStart;
     u8 i;
 
@@ -305,30 +310,13 @@ static void enter(WWGame* game, u16 scene, u16 learnedId)
     for (i = 0; i < variant->choiceCount; i++)
     {
         const WWChoiceDef* def = &ww_choices[variant->firstChoice + i];
-        const u16 run = game->run[game->depth];
-        const bool step = !following && def->preferCond && condition_ok(game, def->preferCond, game->depth, run);
-        u8 priority;
-
-        /* Как в visibleChoices: если продолжение ещё закрыто или не изучено,
-         * не заменяем его советом отойти или выбрать другую концовку. */
-        if (step)
-        {
-            following = TRUE;
-            bestPriority = 0;
-        }
-        if (!condition_ok(game, def->cond, game->depth, run)) continue;
-        priority = add_choice(game, def);
-        if ((!following || step) && priority > bestPriority)
-        {
-            bestPriority = priority;
-            bestIndex = game->choiceCount - 1;
-        }
+        if (condition_ok(game, def->cond, game->depth, game->run[game->depth])) add_choice(game, def);
     }
     if (game->depth == 0 && (variant->flags & WW_VARIANT_IDLE) && game->choiceCount > 0)
     {
         add_choice(game, &idleChoice);
     }
-    if (bestPriority) recommend(game, bestIndex);
+    recommend(game);
 
     game->music = (game->depth > 0 || (variant->flags & WW_VARIANT_COMPUTER)) ? WW_MUSIC_COMPUTER : WW_MUSIC_MAIN;
 }
