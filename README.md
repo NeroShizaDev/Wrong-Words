@@ -14,7 +14,7 @@
 
 ## Скачать
 
-Скачать игру можно на [странице последнего релиза](https://github.com/NeroShizaDev/Wrong-World/releases/latest). В выпусках до переименования файлы начинаются с `Wrong-World`.
+Скачать игру можно на [странице последнего релиза](https://github.com/NeroShizaDev/Wrong-Words/releases/latest). У файлов выпуска `v0.2.0` на GitHub сохранились прежние имена.
 
 | Файл | Платформа | Как запустить |
 |---|---|---|
