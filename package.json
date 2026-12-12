@@ -38,7 +38,7 @@
   },
   "build": {
     "appId": "dev.neroshiza.wrongworld",
-    "productName": "Wrong Words",
+    "productName": "Неверные слова (Wrong Words)",
     "copyright": "© 2026 NeroShizaDev",
     "directories": {
       "output": "release"
@@ -74,10 +74,10 @@
       "language": "1049",
       "runAfterFinish": true,
       "deleteAppDataOnUninstall": false,
-      "artifactName": "Wrong Words Setup ${version}.${ext}"
+      "artifactName": "${productName} Setup ${version}.${ext}"
     },
     "portable": {
-      "artifactName": "Wrong Words ${version} Portable.${ext}"
+      "artifactName": "${productName} ${version} Portable.${ext}"
     }
   }
 }

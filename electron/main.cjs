@@ -9,6 +9,9 @@ if (existsSync(previousProfile)) {
   app.setPath("sessionData", previousProfile);
 }
 
+const gameTitle = "Неверные слова (Wrong Words)";
+app.setName(gameTitle);
+
 let mainWindow = null;
 
 // Вторая копия игры не запускается: вместо этого показываем уже открытое окно.
@@ -28,7 +31,7 @@ function createWindow() {
     height: 720,
     minWidth: 960,
     minHeight: 540,
-    title: "Неверные слова (Wrong Words)",
+    title: gameTitle,
     icon: path.join(__dirname, "icon.ico"),
     backgroundColor: "#0a0a12",
     autoHideMenuBar: true,

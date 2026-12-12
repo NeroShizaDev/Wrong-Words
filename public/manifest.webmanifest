@@ -1,6 +1,6 @@
 {
   "name": "Неверные слова (Wrong Words)",
-  "short_name": "Неверные слова",
+  "short_name": "Неверные слова (Wrong Words)",
   "description": "Текстовое приключение: ваша комната, только неправильная.",
   "start_url": "/",
   "display": "fullscreen",

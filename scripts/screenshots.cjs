@@ -47,6 +47,12 @@ app.whenReady().then(async () => {
     await win.loadFile(path.join(__dirname, "../dist/index.html"));
     await wait(800);
 
+    const title = await run("document.querySelector('#game-title')?.textContent");
+    if (title !== "Неверные слова (Wrong Words)" || title !== (await run("document.title"))) {
+      throw new Error(`Проверьте название игры «${title}»`);
+    }
+    const background = await run("getComputedStyle(document.querySelector('.title-screen')).backgroundImage");
+    if (background === "none") throw new Error("Не задан фон титульного экрана");
     await shot("title");
     await play("ПРОСНУТЬСЯ", "Осторожно встать");
     await shot("room");
@@ -55,7 +61,7 @@ app.whenReady().then(async () => {
     await shot("death");
 
     await play("Открыть глаза", "Осторожно встать", "Подойти к компьютеру", "Сесть на стул");
-    await play("Запустить «Wrong Words Demo»", "Запустить игру на компьютере в игре");
+    await play("Запустить демо «Неверные слова (Wrong Words)»", "Запустить игру на компьютере в игре");
     await shot("game-in-game");
 
     await play("Запустить игру на компьютере в игре", "Запустить игру на компьютере в игре");
