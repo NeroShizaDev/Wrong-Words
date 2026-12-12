@@ -6,11 +6,12 @@ import mainTheme from "../Music/NeroShizaDev - Layer Drop.mp3";
 import deathTheme from "../Music/NeroShizaDev - Pew Error Snap.mp3";
 import collectionTheme from "../Music/NeroShizaDev - Pinned Under Glass.mp3";
 import victoryTheme from "../Music/NeroShizaDev - Стул на закате.mp3";
-import menuTheme from "../Music/NeroShizaDev - Wrong Words Boot Theme.mp3";
+import menuTheme from "../Music/NeroShizaDev - Неверные слова (Wrong Words) Boot Theme.mp3";
 import {
   DEATHS,
   DIED_FLAG,
   ENDINGS,
+  GAME_TITLE,
   IDLE_CHOICE_TEXT,
   IDLE_SCENE,
   MAX_LAYER_DEPTH,
@@ -300,7 +301,7 @@ function GameLayer({
   const enter = (sceneId: string, replace = false) => {
     const definition = SCENES[sceneId];
     if (!definition) {
-      console.warn(`Wrong Words: unknown scene "${sceneId}"`);
+      console.warn(`${GAME_TITLE}: unknown scene "${sceneId}"`);
       return;
     }
 
@@ -361,7 +362,7 @@ function GameLayer({
         }
         const loadingMessage =
           depth === 0 ? "Красиво, с анимацией." : depth === 1 ? "Полоска дёргается." : "▓▓▓░░░ 43%... ████ ГОТОВО.";
-        append(`Загрузка Wrong Words Demo v0.${depth + 1}...\n${loadingMessage}`);
+        append(`Загрузка демоверсии «${GAME_TITLE}» v0.${depth + 1}...\n${loadingMessage}`);
         setNestedGame(true);
         return;
       }
@@ -432,7 +433,7 @@ function GameLayer({
       aria-label={style.name}
     >
       {depth === 0 && (
-        <figure className="scene-illustration" aria-label="Комната из игры «Неверные слова»">
+        <figure className="scene-illustration" aria-label={`Комната из игры «${GAME_TITLE}»`}>
           <img src={menuArt} alt="" />
         </figure>
       )}
@@ -674,12 +675,12 @@ export default function App() {
 
   if (!started) {
     return (
-      <main className="title-screen" style={{ backgroundImage: `url(${menuArt})` }}>
+      <main className="title-screen" style={{ backgroundImage: `url("${menuArt}")` }}>
         <div className="title-scrim" />
         <section className="title-card" aria-labelledby="game-title">
           <p className="eyebrow">07:00 · 220 В манны</p>
           <h1 id="game-title">
-            Неверные слова <span lang="en">Wrong Words</span>
+            Неверные слова <span lang="en">(Wrong Words)</span>
           </h1>
           <p>
             Ваш мир. Ваша комната.

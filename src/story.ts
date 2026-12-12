@@ -1,4 +1,4 @@
-// Сюжет «Неверных слов» (Wrong Words): смерти, сцены, выборы и концовки — только данные и чистые функции.
+// Сюжет игры «Неверные слова (Wrong Words)». Здесь хранятся сцены, варианты выбора, смерти и концовки.
 // В файле нет импортов, чтобы его читали и игра, и скрипты (проверка сюжета, порты на другие платформы).
 //
 // Мир: магический бытовой реализм. Это наш обычный мир и ваша собственная комната — только за ночь
@@ -6,6 +6,8 @@
 // компьютерный стул оказался мимиком. Каждая смерть заканчивается будильником в 7:00 — вы снова
 // просыпаетесь в своей кровати, а от прошлого вас остаётся только прах на системном блоке.
 // Память о смертях открывает новые выборы (⚡). Выбраться из комнаты живым — единственный выход.
+
+export const GAME_TITLE = "Неверные слова (Wrong Words)";
 
 export const DEATHS = {
   0: {
@@ -253,8 +255,10 @@ const CHAIR_TRICKS: ChoiceDef[] = [
 
 const LEAVE_DESK: ChoiceDef = { text: "Отойти от стола", to: "room" };
 
+const LAUNCH_DEMO: ChoiceDef = { text: `Запустить демо «${GAME_TITLE}»`, action: "launch" };
+
 const PC: ChoiceDef[] = [
-  { text: "Запустить «Wrong Words Demo»", action: "launch" },
+  LAUNCH_DEMO,
   { text: "Нажать кнопку с черепом", to: "skull" },
   { text: "Нажать Alt+F4", to: "alt_f4" },
   { text: "Встать из-за стола", to: "room" },
@@ -517,7 +521,7 @@ export const SCENES: Record<string, SceneDef> = {
   },
 
   pc: {
-    text: "Монитор гудит. На рабочем столе — ярлык «Wrong Words Demo». Вы такую игру не устанавливали.",
+    text: `Монитор гудит. На рабочем столе — ярлык демоверсии «${GAME_TITLE}». Вы такую игру не устанавливали.`,
     choices: PC,
     idle: false,
     music: "computer",
@@ -529,7 +533,7 @@ export const SCENES: Record<string, SceneDef> = {
       "Если зажать Ctrl, в глазнице черепа загорается огонёк.",
     choices: [
       { text: "Нажать Ctrl + череп", to: "task_manager" },
-      { text: "Запустить «Wrong Words Demo»", action: "launch" },
+      LAUNCH_DEMO,
       { text: "Встать из-за стола", to: "room" },
     ],
     idle: false,
@@ -570,7 +574,7 @@ export const SCENES: Record<string, SceneDef> = {
       { text: "Нажать Alt+F4 ещё раз. Назло", to: "death_altf4" },
       { text: "Выдернуть шнур из розетки", to: "death_cord" },
       { text: "Обновить драйверы", to: "death_drivers" },
-      { text: "Запустить «Wrong Words Demo»", action: "launch" },
+      LAUNCH_DEMO,
       { text: "Встать из-за стола", to: "room" },
     ],
     idle: false,
