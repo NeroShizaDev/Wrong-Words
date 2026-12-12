@@ -87,17 +87,17 @@ jobs:
             gh run download "$id" --repo "$GITHUB_REPOSITORY" --name "$artifact" --dir "$dir"
           }
           fetch "Build Android Debug APK" android app-debug-apk builds/android
-          fetch "Build Sega Mega Drive ROM" sega wrong-world-megadrive-rom builds/sega
+          fetch "Build Sega Mega Drive ROM" sega wrong-words-megadrive-rom builds/sega
 
       - name: Name the files
         run: |
           set -euo pipefail
           version="${TAG#v}"
           mkdir -p upload
-          cp "builds/windows/Wrong World Setup ${version}.exe" "upload/Wrong-World-Setup-${version}.exe"
-          cp "builds/windows/Wrong World ${version} Portable.exe" "upload/Wrong-World-${version}-Portable.exe"
-          cp builds/android/app-debug.apk "upload/Wrong-World-${version}.apk"
-          cp builds/sega/rom.bin "upload/Wrong-World-${version}-MegaDrive.bin"
+          cp "builds/windows/Wrong Words Setup ${version}.exe" "upload/Wrong-Words-Setup-${version}.exe"
+          cp "builds/windows/Wrong Words ${version} Portable.exe" "upload/Wrong-Words-${version}-Portable.exe"
+          cp builds/android/app-debug.apk "upload/Wrong-Words-${version}.apk"
+          cp builds/sega/rom.bin "upload/Wrong-Words-${version}-MegaDrive.bin"
           ls -la upload
 
       - name: Release notes from CHANGELOG.md
@@ -108,10 +108,10 @@ jobs:
             /^## / && on { exit }
             on { print }
           ' CHANGELOG.md > notes.md
-          if [ ! -s notes.md ]; then echo "Wrong World $TAG" > notes.md; fi
+          if [ ! -s notes.md ]; then echo "Wrong Words $TAG" > notes.md; fi
           cat notes.md
 
       - name: Publish release
         run: |
-          gh release create "$TAG" upload/* --repo "$GITHUB_REPOSITORY" --title "Wrong World $TAG" \
+          gh release create "$TAG" upload/* --repo "$GITHUB_REPOSITORY" --title "Wrong Words $TAG" \
             --notes-file notes.md --verify-tag

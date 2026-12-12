@@ -1,5 +1,13 @@
 const { app, BrowserWindow, Menu } = require("electron");
 const path = require("node:path");
+const { existsSync } = require("node:fs");
+
+// При обновлении открываем прежний профиль вместе с коллекцией и рекордом.
+const previousProfile = path.join(app.getPath("appData"), "wrong-world");
+if (existsSync(previousProfile)) {
+  app.setPath("userData", previousProfile);
+  app.setPath("sessionData", previousProfile);
+}
 
 let mainWindow = null;
 
@@ -20,7 +28,7 @@ function createWindow() {
     height: 720,
     minWidth: 960,
     minHeight: 540,
-    title: "Wrong World",
+    title: "Неверные слова (Wrong Words)",
     icon: path.join(__dirname, "icon.ico"),
     backgroundColor: "#0a0a12",
     autoHideMenuBar: true,
